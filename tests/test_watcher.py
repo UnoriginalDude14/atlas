@@ -1,6 +1,7 @@
 import threading
 
 from atlas import watcher
+from atlas.db import init
 
 
 class Event:
@@ -26,3 +27,19 @@ def test_handler_drops_db_and_excluded(tmp_path):
 
     h.on_any_event(Event(tmp_path / "notes.md"))
     assert list(pending) == [str(tmp_path / "notes.md")]
+
+
+def test_replay_applies_without_events(tmp_path):
+    conn = init(tmp_path / "a.db")
+    f = tmp_path / "a.txt"
+    f.write_text("x")
+    cache = {}
+    watcher.replay(conn, {str(f): ("created", None)}, cache)
+    assert conn.execute("SELECT COUNT(*) FROM files").fetchone()[0] == 1
+    assert conn.execute("SELECT COUNT(*) FROM events").fetchone()[0] == 0
+    assert conn.execute(
+        "SELECT file_count FROM dirs WHERE path = ?", (str(tmp_path),)
+    ).fetchone()[0] == 1
+
+    watcher.replay(conn, {str(f): ("deleted", None)}, cache)
+    assert conn.execute("SELECT COUNT(*) FROM files").fetchone()[0] == 0

@@ -45,6 +45,19 @@ def test_peek_reads_normal_file_and_logs(tmp_path):
     assert conn.execute("SELECT action FROM audit").fetchone()["action"] == "read"
 
 
+def test_peek_refuses_content_hit_from_sensitive_table(tmp_path):
+    conn = init(tmp_path / "a.db")
+    p = tmp_path / "trello_setup.py"
+    p.write_text("TOKEN = '" + "a" * 40 + "'\n")
+    conn.execute(
+        "INSERT INTO sensitive(path, rule, detected_at, source) VALUES (?,?,?,?)",
+        (str(p), "assigned-secret", 1, "content"),
+    )
+    conn.commit()
+    out = peekmod.peek(str(p), conn=conn, cfg={"deny": {"paths": []}})
+    assert out.startswith("(refused") and "assigned-secret" in out
+
+
 def test_find_hides_secret_names(tmp_path):
     conn = init(tmp_path / "a.db")
     did = conn.execute(

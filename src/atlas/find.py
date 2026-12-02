@@ -47,13 +47,20 @@ def find(conn, query: str, limit: int = 20, in_path: str | None = None,
 
     prefix = str(Path(in_path).expanduser()) if in_path else None
     want_ext = ext.lower().lstrip(".") if ext else None
+    sens: set[str] = set()
+    if not include_sensitive:
+        try:
+            sens = {r[0] for r in conn.execute("SELECT path FROM sensitive")}
+        except sqlite3.Error:
+            sens = set()
     out = []
     for r in rows:
         if prefix and not str(r["path"]).startswith(prefix):
             continue
         if want_ext and not r["name"].lower().endswith("." + want_ext):
             continue
-        if not include_sensitive and secrets.classify(f"{r['path']}/{r['name']}"):
+        full = f"{r['path']}/{r['name']}"
+        if not include_sensitive and (full in sens or secrets.classify(full)):
             continue
         out.append(dict(r))
 

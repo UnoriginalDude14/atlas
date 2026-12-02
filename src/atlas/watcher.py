@@ -46,11 +46,28 @@ def _make_handler(cfg, pending, lock, db_dir: str | None = None):
 def _flush_loop(db_path: Path, pending: dict, lock: threading.Lock):
     conn = dbmod.connect(db_path)
     cache: dict[str, int] = {}
+    pause = Path(db_path).parent / "watch.pause"
+    paused: dict = {}
     while True:
         time.sleep(2)
         with lock:
             items = list(pending.items())
             pending.clear()
+        if pause.exists():
+            try:
+                age = time.time() - pause.stat().st_mtime
+            except OSError:
+                age = 0
+            if age <= 600:  # an index is running: buffer, never journal
+                for k, v in items:
+                    paused[k] = v
+                continue
+            try:
+                pause.unlink()  # stale pause left by a crashed indexer
+            except OSError:
+                pass
+        if paused:
+            replay(conn, paused, cache)
         if not items:
             continue
         now = int(time.time())
@@ -75,6 +92,23 @@ def _flush_loop(db_path: Path, pending: dict, lock: threading.Lock):
         conn.commit()
 
 
+def replay(conn, paused: dict, cache: dict) -> None:
+    """Apply paths buffered during an index pause, without emitting events."""
+    for path, (etype, dest) in list(paused.items()):
+        try:
+            if etype == "deleted":
+                _drop(conn, Path(path))
+            elif etype == "moved" and dest:
+                _drop(conn, Path(path))
+                _upsert(conn, Path(dest), cache)
+            else:
+                _upsert(conn, Path(path), cache)
+        except (OSError, sqlite3.Error):
+            continue
+    paused.clear()
+    conn.commit()
+
+
 def _row(conn, p: Path):
     return conn.execute(
         "SELECT f.id FROM files f JOIN dirs d ON d.id = f.dir_id "
@@ -88,6 +122,18 @@ def _drop(conn, p: Path) -> None:
     if row:
         conn.execute("DELETE FROM files WHERE id = ?", (row[0],))
         conn.execute("DELETE FROM files_fts WHERE rowid = ?", (row[0],))
+        _touch_dir(conn, p.parent)
+
+
+def _touch_dir(conn, parent: Path) -> None:
+    conn.execute(
+        """UPDATE dirs SET
+             file_count   = (SELECT COUNT(*) FROM files WHERE dir_id = dirs.id),
+             total_bytes  = (SELECT COALESCE(SUM(size), 0) FROM files WHERE dir_id = dirs.id),
+             newest_mtime = (SELECT MAX(mtime) FROM files WHERE dir_id = dirs.id)
+           WHERE path = ?""",
+        (str(parent),),
+    )
 
 
 def _upsert(conn, p: Path, cache: dict) -> None:
@@ -110,6 +156,7 @@ def _upsert(conn, p: Path, cache: dict) -> None:
             "INSERT INTO files_fts(rowid, name, path) VALUES (?, ?, ?)",
             (row[0], p.name, str(p)),
         )
+    _touch_dir(conn, p.parent)
 
 
 def run(cfg: dict, db_path: Path) -> None:

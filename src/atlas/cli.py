@@ -55,7 +55,8 @@ def cmd_init(args) -> int:
 def cmd_index(args) -> int:
     cfg, conn = _load(args)
     roots = [Path(r).expanduser() for r in args.root] if args.root else None
-    stats = indexer.index(conn, cfg, roots, quiet=args.quiet, rebuild=args.rebuild)
+    stats = indexer.index(conn, cfg, roots, quiet=args.quiet, rebuild=args.rebuild,
+                          db_path=cfgmod.data_path())
     print(f"indexed {stats['files']:,} files · {stats['dirs']:,} dirs")
     return 0
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sqlite3
 from pathlib import Path
 
 from . import audit
@@ -16,6 +17,13 @@ def peek(path: str, lines: int = 15, conn=None, cfg: dict | None = None,
          tool: str = "peek") -> str:
     p = Path(path).expanduser()
     rule = secrets.classify(p)
+    if rule is None and conn is not None:
+        try:
+            row = conn.execute("SELECT rule FROM sensitive WHERE path = ?", (str(p),)).fetchone()
+        except sqlite3.Error:
+            row = None
+        if row:
+            rule = row["rule"]
     if rule is None and cfg is not None and cfgmod.is_denied(cfg, p):
         rule = "deny-list"
     if rule:

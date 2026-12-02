@@ -10,6 +10,7 @@ from __future__ import annotations
 import os
 import stat
 import subprocess
+import time
 from pathlib import Path
 from typing import Iterable
 
@@ -114,7 +115,31 @@ def rollup(conn) -> None:
 
 
 def index(conn, cfg: dict, roots: list[Path] | None = None, quiet: bool = False,
-          rebuild: bool = False) -> dict:
+          rebuild: bool = False, db_path: Path | None = None) -> dict:
+    """Index, pausing the watcher so its own churn never lands in the journal.
+
+    Changes made during the walk are buffered by the watcher and applied to the
+    index after the pause, without emitting events.
+    """
+    pause = None
+    if db_path is not None:
+        pause = Path(db_path).parent / "watch.pause"
+        try:
+            pause.write_text(str(int(time.time())))
+        except OSError:
+            pause = None
+    try:
+        return _index(conn, cfg, roots, quiet, rebuild)
+    finally:
+        if pause is not None:
+            try:
+                pause.unlink()
+            except FileNotFoundError:
+                pass
+
+
+def _index(conn, cfg: dict, roots: list[Path] | None = None, quiet: bool = False,
+           rebuild: bool = False) -> dict:
     if rebuild:
         conn.execute("DELETE FROM files")
         conn.execute("DELETE FROM dirs")

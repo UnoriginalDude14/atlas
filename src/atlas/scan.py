@@ -42,7 +42,8 @@ def scan(conn, cfg: dict, deep: bool = False, limit: int = 30) -> str:
             for x in found:
                 hits.setdefault(x, []).append(str(p))
 
-    conn.execute("DELETE FROM sensitive")
+    for src in ({"name", "content"} if deep else {"name"}):
+        conn.execute("DELETE FROM sensitive WHERE source = ?", (src,))
     now = int(time.time())
     conn.executemany(
         "INSERT OR REPLACE INTO sensitive(path, rule, detected_at, source) VALUES (?,?,?,?)",
