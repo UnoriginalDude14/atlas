@@ -24,8 +24,9 @@ Three claims define the product:
    "what changed since my last turn" and gets a delta of a few lines. Nothing
    changed → zero tokens.
 3. **Defaults do the work.** On a real laptop, 1,071,758 files collapse to
-   ~301,664 indexed files in ~38,963 folders after standard exclusions; those
-   collapse to ~800 tokens of map on demand.
+   **75,956 indexed files in 17,294 folders** after the exclusion set
+   (caches, Steam/flatpak runtimes, browser stores, agent caches). Those
+   collapse to ~450–750 tokens of map on demand.
 
 Positioning: Aider's repo-map and CALM map **one code repository**; LlamaFS
 **organises** a folder; fsearch and Everything **search** a disk for humans.

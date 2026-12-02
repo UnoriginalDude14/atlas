@@ -155,7 +155,9 @@ def build(conn, cfg: dict, root: str | None = None, budget: int = 800,
             out.append(line)
             used += cost
             spent += cost
-            if depth + 1 < max_depth and (i < 3 or scores[i] >= 0.45 or k["is_place"]):
+            if depth + 1 < max_depth and (
+                i < 5 or scores[i] >= 0.45 or k["is_place"] or k["files"] >= 5000
+            ):
                 spent += emit(k["id"], depth + 1, max(50, min(share, cap - spent)))
         return spent
 

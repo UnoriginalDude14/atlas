@@ -53,10 +53,24 @@ def find(conn, query: str, limit: int = 20, in_path: str | None = None,
         if want_ext and not r["name"].lower().endswith("." + want_ext):
             continue
         out.append(dict(r))
-        if len(out) >= limit:
-            break
+
+    ql = q.lower()
+
+    def bonus(name: str) -> int:
+        n = name.lower()
+        stem = n[: n.rfind(".")] if "." in n else n
+        if n == ql:
+            return 3
+        if stem == ql:
+            return 2
+        if stem.startswith(ql):
+            return 1
+        return 0
+
+    out.sort(key=lambda r: (-bonus(r["name"]), r["rank"]))
+    out = out[:limit]
     for i, r in enumerate(out):
-        r["confidence"] = max(0.5, 0.95 - i * 0.015)
+        r["confidence"] = min(0.99, 0.70 + 0.10 * bonus(r["name"]) - 0.01 * i)
     return out
 
 
