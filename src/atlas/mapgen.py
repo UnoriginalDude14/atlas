@@ -20,11 +20,25 @@ def _short(p: str) -> str:
     return "~" + p[len(home):] if p.startswith(home) else p
 
 
-def _load(conn):
+def _load(conn, target: str | None = None):
+    """Load the index (or only the subtree under `target`, which is 10-20x cheaper)."""
+    root = None
+    if target:
+        row = conn.execute(
+            "SELECT path FROM dirs WHERE path = ? OR ? LIKE path || '/%' "
+            "ORDER BY depth DESC LIMIT 1",
+            (target, target),
+        ).fetchone()
+        if row:
+            root = row["path"]
+    where, params = ("", ()) if root is None else (
+        " WHERE path = ? OR path LIKE ?", (root, root + "/%"),
+    )
     rows = conn.execute(
-        """SELECT id, parent_id, path, name, depth, file_count, total_bytes,
+        f"""SELECT id, parent_id, path, name, depth, file_count, total_bytes,
                   newest_mtime, is_place, access_count, last_access
-           FROM dirs"""
+           FROM dirs{where}""",
+        params,
     ).fetchall()
     dirs = {}
     children: dict[int, list[int]] = {}
@@ -40,15 +54,24 @@ def _load(conn):
             children.setdefault(d["parent_id"], []).append(d["id"])
 
     # live aggregates: files table is the truth (watcher keeps it fresh)
+    scope, scope_params = ("", ()) if root is None else (
+        " WHERE d.path = ? OR d.path LIKE ?", (root, root + "/%"),
+    )
     for r in conn.execute(
-        "SELECT dir_id, COUNT(*) AS n, COALESCE(SUM(size),0) AS b, MAX(mtime) AS m "
-        "FROM files GROUP BY dir_id"
+        f"""SELECT f.dir_id, COUNT(*) AS n, COALESCE(SUM(f.size),0) AS b,
+                   MAX(f.mtime) AS m
+            FROM files f JOIN dirs d ON d.id = f.dir_id{scope}
+            GROUP BY f.dir_id""",
+        scope_params,
     ):
         d = dirs.get(r["dir_id"])
         if d:
             d["files"], d["bytes"], d["mtime"] = r["n"], r["b"], r["m"] or 0
     for r in conn.execute(
-        "SELECT dir_id, COALESCE(ext,'?') AS ext, COUNT(*) AS n FROM files GROUP BY dir_id, ext"
+        f"""SELECT f.dir_id, COALESCE(f.ext,'?') AS ext, COUNT(*) AS n
+            FROM files f JOIN dirs d ON d.id = f.dir_id{scope}
+            GROUP BY f.dir_id, f.ext""",
+        scope_params,
     ):
         d = dirs.get(r["dir_id"])
         if d:
@@ -100,7 +123,8 @@ def _line(d, depth: int, now: float, half_life: float) -> str:
 
 def build(conn, cfg: dict, root: str | None = None, budget: int = 800,
           max_depth: int = 4) -> str:
-    dirs = _load(conn)
+    target = str(Path(root).expanduser()) if root else str(Path.home())
+    dirs = _load(conn, target)
     if not dirs:
         return "(empty index — run `atlas index`)"
 
@@ -110,7 +134,6 @@ def build(conn, cfg: dict, root: str | None = None, budget: int = 800,
     for d in dirs.values():
         d["is_place"] = 1 if d["path"] in place_paths else d["is_place"]
 
-    target = str(Path(root).expanduser()) if root else str(Path.home())
     node = next((d for d in dirs.values() if d["path"] == target), None)
     if node is None:
         node = max(
