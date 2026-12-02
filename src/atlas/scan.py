@@ -10,6 +10,11 @@ from . import secrets
 
 TEXT_EXT = {e.lstrip(".").lower() for e in secrets.TEXT_EXTS}
 NAME_RULE_NAMES = {rule for rule, _ in secrets.NAME_RULES} | {r for _, r in secrets.PATH_RULES}
+# Vendored runtimes are huge and full of test fixtures; a deep scan over them
+# buries the real hits. Names are still inventoried, contents are skipped.
+SKIP_CONTENT = ("/site-packages/", "/dist-packages/", "/node_modules/",
+                "/lib/python3.", "/Applications/", "/.venv/", "/venvs/",
+                "/plugins/android-ndk/")
 
 
 def _short(p: str) -> str:
@@ -30,7 +35,8 @@ def scan(conn, cfg: dict, deep: bool = False, limit: int = 30) -> str:
         if rule:
             hits.setdefault(rule, []).append(str(p))
             continue
-        if deep and r["size"] and r["size"] <= 1_000_000 and (r["ext"] or "").lower() in TEXT_EXT:
+        if deep and r["size"] and r["size"] <= 1_000_000 and (r["ext"] or "").lower() in TEXT_EXT \
+                and not any(s in str(p) for s in SKIP_CONTENT):
             found = secrets.scan_content(p)
             scanned += 1
             for x in found:
