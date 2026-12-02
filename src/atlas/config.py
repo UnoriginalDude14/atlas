@@ -29,13 +29,15 @@ DEFAULT_EXCLUDE_GLOBS = [
     "*/.hermes/tools*", "*/.hermes/.curator_backups*",
     "*/.hermes/hermes-agent*", "*/.hermes/plugin-catalog*",
     "*/.hermes/logs*", "*/.hermes/whatsapp*", "*/.hermes/browser-profile*",
+    "*/.hermes/state.db*", "*/.hermes/sessions*", "*/.hermes/runtime*",
     "*/.wine/drive_c/windows*",
 ]
 DEFAULT_DENY = [
     "~/.ssh", "~/.gnupg", "~/.secrets", "~/.password-store",
     "~/.config/BraveSoftware", "~/.config/google-chrome", "~/.mozilla",
     "~/.config/mozilla", "~/.hermes/browser-profile", "~/.hermes/whatsapp",
-    "~/.steam", "~/.var/app/*/config/*auth*",
+    "~/.hermes/.env", "~/.hermes/auth.json", "~/.steam",
+    "~/.config/heroic/gog_store/auth.json", "~/.var/app/*/config/*auth*",
 ]
 
 KNOWN_PLACES = [
@@ -175,14 +177,18 @@ def is_denied(cfg: dict, path: Path | str) -> bool:
 
 def is_excluded(cfg: dict, path: Path | str) -> bool:
     p = Path(path)
-    name = _norm(p.name)
-    for d in cfg.get("exclude", {}).get("dirs", []):
-        if name == _norm(d):
+    dirs = {_norm(d) for d in cfg.get("exclude", {}).get("dirs", [])}
+    globs = [_norm(g) for g in cfg.get("exclude", {}).get("globs", [])]
+    # Check the path and every ancestor: a file inside node_modules/cache is
+    # excluded even though its own name is innocent.
+    for q in (p, *p.parents):
+        name = _norm(q.name)
+        if name in dirs:
             return True
-    full = _norm(str(p))
-    for g in cfg.get("exclude", {}).get("globs", []):
-        if fnmatch.fnmatch(full, _norm(g)) or fnmatch.fnmatch(name, _norm(g)):
-            return True
+        full = _norm(str(q))
+        for g in globs:
+            if fnmatch.fnmatch(full, g) or fnmatch.fnmatch(name, g):
+                return True
     return False
 
 

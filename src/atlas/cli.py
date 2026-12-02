@@ -123,6 +123,27 @@ def cmd_mcp(args) -> int:
     return 0
 
 
+def cmd_hook(args) -> int:
+    """pre_llm_call shell hook: read stdin JSON, emit {"context": ...} or nothing."""
+    import json
+    import sys
+
+    try:
+        sys.stdin.read()
+    except Exception:
+        pass
+    try:
+        conn = dbmod.ensure(cfgmod.data_path())
+        text = deltamod.get_delta(conn, "hermes", args.cap)
+        conn.close()
+    except Exception as e:  # never break the agent turn
+        print(f"atlas hook: {e}", file=sys.stderr)
+        return 0
+    if text:
+        print(json.dumps({"context": "Atlas — filesystem changes since the last turn:\n" + text}))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="atlas", description="Token-budgeted filesystem map for agents")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -185,6 +206,11 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("mcp", help="run the MCP server over stdio")
     _config_arg(s)
     s.set_defaults(func=cmd_mcp)
+
+    s = sub.add_parser("hook", help="pre_llm_call shell hook (stdin JSON -> context)")
+    s.add_argument("--cap", type=int, default=6)
+    _config_arg(s)
+    s.set_defaults(func=cmd_hook)
 
     return p
 
