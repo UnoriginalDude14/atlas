@@ -26,7 +26,7 @@ def find(conn, query: str, limit: int = 20, in_path: str | None = None,
         try:
             rows = conn.execute(
                 """SELECT f.id, f.name, d.path, f.size, f.mtime, f.access_count,
-                          bm25(files_fts) AS rank
+                          f.summary, bm25(files_fts) AS rank
                    FROM files_fts
                    JOIN files f ON f.id = files_fts.rowid
                    JOIN dirs  d ON d.id = f.dir_id
@@ -39,7 +39,8 @@ def find(conn, query: str, limit: int = 20, in_path: str | None = None,
             rows = []
     if not rows:
         rows = conn.execute(
-            """SELECT f.id, f.name, d.path, f.size, f.mtime, f.access_count, 1e9 AS rank
+            """SELECT f.id, f.name, d.path, f.size, f.mtime, f.access_count,
+                      f.summary, 1e9 AS rank
                FROM files f JOIN dirs d ON d.id = f.dir_id
                WHERE f.name LIKE ? ORDER BY f.mtime DESC LIMIT 300""",
             (f"%{q}%",),
@@ -84,7 +85,7 @@ def find(conn, query: str, limit: int = 20, in_path: str | None = None,
     return out
 
 
-def format_results(results: list[dict]) -> str:
+def format_results(results: list[dict], explain: bool = False) -> str:
     if not results:
         return ""
     lines = []
@@ -93,5 +94,8 @@ def format_results(results: list[dict]) -> str:
         p = f"{r['path']}/{r['name']}"
         if p.startswith(home):
             p = "~" + p[len(home):]
-        lines.append(f"{p}  {int(r['confidence'] * 100)}%")
+        line = f"{p}  {int(r['confidence'] * 100)}%"
+        if explain and r.get("summary"):
+            line += f"  — {r['summary']}"
+        lines.append(line)
     return "\n".join(lines)

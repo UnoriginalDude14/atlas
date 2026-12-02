@@ -302,6 +302,18 @@ only once per `(path, content_hash)`. An optional LLM summary pass exists behind
 `summaries = "llm"` in the manifest, and is off by default. Extractive never
 hallucinates; that is why it is the default.
 
+Implemented in `atlas/summarize.py` and stored in `files.summary` (with
+`content_hash`); the row is invalidated to `NULL` on any size/mtime change, so a
+summary never outlives the content it describes. Three ways in:
+
+- `peek` fills it for free (the file is already open);
+- `atlas summarize [--in PATH] [--limit N]` backfills text heads (≤ 256 KB,
+  denied and secret-like paths skipped, one audit row);
+- `find --explain` appends `— summary` to each result.
+
+Binaries get type + size (`PDF · 240 KB`, `PyTorch · 1.4 GB`) without reading
+the content. Secret-like paths never get a summary.
+
 ### 5.5 Cache-friendly injection
 
 The agent's prompt is assembled in two parts:
@@ -445,7 +457,8 @@ project names, "divorce-final.pdf"). Treat the database as confidential.
 | Command | Cost | Purpose |
 |---|---|---|
 | `atlas map [path] [--budget N] [--depth N]` | ≤ N tokens | terrain view |
-| `atlas find <query> [--in place] [--ext ...] [--limit 20]` | ≤ 250 | ranked paths |
+| `atlas find <query> [--in place] [--ext ...] [--limit 20] [--explain]` | ≤ 250 | ranked paths (+ one-line summary) |
+| `atlas summarize [--in PATH] [--limit N]` | — | backfill one-line summaries |
 | `atlas peek <path> [--lines 15]` | ≤ 300 | extractive summary (secret-gated) |
 | `atlas scan [--deep]` | — | secret inventory: names, then contents |
 | `atlas audit [--limit 25]` | — | recent reads / refused secret accesses |

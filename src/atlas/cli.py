@@ -16,6 +16,7 @@ from . import mapgen
 from . import peek as peekmod
 from . import scan as scanmod
 from . import status as statusmod
+from . import summarize as summod
 from .tokens import est
 
 
@@ -65,7 +66,7 @@ def cmd_find(args) -> int:
     cfg, conn = _load(args)
     results = findmod.find(conn, args.query, args.limit, args.in_path, args.ext,
                            include_sensitive=args.include_sensitive)
-    text = findmod.format_results(results)
+    text = findmod.format_results(results, explain=args.explain)
     if text:
         print(text)
         _foot(text, args.quiet)
@@ -111,6 +112,31 @@ def cmd_scan(args) -> int:
 def cmd_audit(args) -> int:
     cfg, conn = _load(args)
     print(auditmod.tail(conn, args.limit))
+    return 0
+
+
+def cmd_summarize(args) -> int:
+    cfg, conn = _load(args)
+    prefix = str(Path(args.in_path).expanduser()) if args.in_path else None
+    rows = conn.execute(
+        """SELECT f.id, f.name, f.size, d.path FROM files f JOIN dirs d ON d.id = f.dir_id
+           WHERE f.size <= ? ORDER BY f.mtime DESC LIMIT ?""",
+        (args.max_bytes, args.limit),
+    ).fetchall()
+    n = 0
+    for r in rows:
+        p = Path(r["path"]) / r["name"]
+        if prefix and not str(p).startswith(prefix):
+            continue
+        if cfgmod.is_denied(cfg, p):
+            continue
+        s = summod.one_line(p)
+        if s:
+            conn.execute("UPDATE files SET summary = ? WHERE id = ?", (s, r["id"]))
+            n += 1
+    conn.commit()
+    auditmod.log(conn, "summarize", "scan", "index", detail=f"{n} files")
+    print(f"summaries: {n} (limit {args.limit}, ≤ {args.max_bytes} B)")
     return 0
 
 
@@ -212,6 +238,8 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--ext", default=None)
     s.add_argument("--include-sensitive", action="store_true",
                    help="also match secret-like names (.env, id_rsa, ...)")
+    s.add_argument("--explain", action="store_true",
+                   help="append the stored one-line summary to each result")
     s.add_argument("--quiet", action="store_true")
     _config_arg(s)
     s.set_defaults(func=cmd_find)
@@ -252,6 +280,13 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--limit", type=int, default=25)
     _config_arg(s)
     s.set_defaults(func=cmd_audit)
+
+    s = sub.add_parser("summarize", help="fill one-line summaries (reads text heads)")
+    s.add_argument("--in", dest="in_path", default=None)
+    s.add_argument("--limit", type=int, default=2000)
+    s.add_argument("--max-bytes", type=int, default=262144)
+    _config_arg(s)
+    s.set_defaults(func=cmd_summarize)
 
     s = sub.add_parser("status", help="index and daemon status")
     _config_arg(s)

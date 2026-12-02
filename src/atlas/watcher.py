@@ -161,7 +161,8 @@ def _upsert(conn, p: Path, cache: dict) -> None:
     conn.execute(
         """INSERT INTO files(dir_id, name, ext, size, mtime) VALUES (?, ?, ?, ?, ?)
            ON CONFLICT(dir_id, name) DO UPDATE SET
-             ext = excluded.ext, size = excluded.size, mtime = excluded.mtime""",
+             ext = excluded.ext, size = excluded.size, mtime = excluded.mtime,
+             summary = NULL""",
         (did, p.name, p.suffix.lower().lstrip(".") or None, st.st_size, int(st.st_mtime)),
     )
     row = conn.execute(

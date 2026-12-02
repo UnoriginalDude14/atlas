@@ -91,7 +91,8 @@ def _flush(conn, batch: list[tuple]) -> None:
     conn.executemany(
         """INSERT INTO files(dir_id, name, ext, size, mtime) VALUES (?, ?, ?, ?, ?)
            ON CONFLICT(dir_id, name) DO UPDATE SET
-             ext = excluded.ext, size = excluded.size, mtime = excluded.mtime""",
+             ext = excluded.ext, size = excluded.size, mtime = excluded.mtime,
+             summary = NULL""",
         batch,
     )
 

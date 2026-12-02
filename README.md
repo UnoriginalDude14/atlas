@@ -18,10 +18,12 @@ respected on git trees, so `node_modules` never enters the index.
 
 ## Status
 
-**v0.1 scaffold.** The journal, indexer, `find`, `map`, `delta`, `peek`,
-`places`, `status`, the watchdog daemon and the MCP server are implemented and
-tested. Next: per-turn Hermes hook, benchmark harness (M5), systemd unit,
-Windows watcher. See [SPEC.md](SPEC.md) for the full design and the milestones.
+**v0.1, working.** Journal, indexer, `find` (ranked, `--explain` summaries),
+`map` (token-budgeted, subtree counts), `delta`, `peek`, `places`, `status`,
+`scan`/`audit` (secret gate), `summarize`, `prune`, the watchdog daemon (scoped
+to places + `~/cally`, pauses during `index`), the MCP server, the per-turn
+Hermes hook and a systemd user unit are implemented and tested (31 tests).
+Next: Windows watcher, benchmark harness (M5), `atlas grep`.
 
 ## Install from source
 

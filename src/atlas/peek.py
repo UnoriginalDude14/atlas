@@ -8,6 +8,7 @@ from pathlib import Path
 from . import audit
 from . import config as cfgmod
 from . import secrets
+from . import summarize as summod
 from .tokens import est
 
 MAX_TOKENS = 300
@@ -38,6 +39,17 @@ def peek(path: str, lines: int = 15, conn=None, cfg: dict | None = None,
         text = p.read_text(errors="replace")
     except OSError as e:
         return f"(unreadable: {e})"
+    if conn is not None:
+        try:
+            conn.execute(
+                """UPDATE files SET summary = ?, content_hash = ? WHERE id IN (
+                     SELECT f.id FROM files f JOIN dirs d ON d.id = f.dir_id
+                     WHERE d.path = ? AND f.name = ?)""",
+                (summod.from_text(text), summod.digest(text), str(p.parent), p.name),
+            )
+            conn.commit()
+        except sqlite3.Error:
+            pass
     all_lines = text.splitlines()
     first = next((l.strip() for l in all_lines if l.strip()), "")
     headings = [l.strip() for l in all_lines if l.lstrip().startswith("#")][:8]
