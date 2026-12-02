@@ -124,28 +124,38 @@ def build(conn, cfg: dict, root: str | None = None, budget: int = 800,
     out = [header, f"places: {places}"]
     used = est("\n".join(out))
 
-    def emit(node_id: int, depth: int) -> bool:
+    def emit(node_id: int, depth: int, cap: int) -> int:
+        """Emit children of node_id, spending at most `cap` tokens.
+
+        Each child gets a score-proportional share with a floor, so one hot
+        branch cannot starve its siblings (the greedy-DFS failure).
+        """
         nonlocal used
         kids = sorted(
             (dirs[k] for k in dirs[node_id]["kids"]),
             key=lambda d: (-_score(d, now, half), d["name"].lower()),
         )
+        if not kids:
+            return 0
+        scores = [_score(k, now, half) for k in kids]
+        total = sum(scores) or 1.0
+        spent = 0
         for i, k in enumerate(kids):
-            if depth >= max_depth:
-                return False
+            if depth + 1 > max_depth:
+                return spent
             line = _line(k, depth + 1, now, half)
             cost = est(line)
-            if used + cost > budget:
+            share = max(50, int(cap * scores[i] / total))
+            if used + cost > budget or spent + cost > cap:
                 out.append(f"{'  ' * (depth + 1)}…{len(kids) - i} more")
                 used += 4
-                return False
+                return spent
             out.append(line)
             used += cost
-            if depth + 1 <= max_depth and (
-                i < 3 or _score(k, now, half) >= 0.45 or k["is_place"]
-            ):
-                emit(k["id"], depth + 1)
-        return True
+            spent += cost
+            if depth + 1 < max_depth and (i < 3 or scores[i] >= 0.45 or k["is_place"]):
+                spent += emit(k["id"], depth + 1, max(50, min(share, cap - spent)))
+        return spent
 
-    emit(node["id"], 0)
+    emit(node["id"], 0, budget)
     return "\n".join(out)

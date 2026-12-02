@@ -27,11 +27,14 @@ DEFAULT_EXCLUDE_GLOBS = [
     "*/.local/share/umu*", "*/.local/share/uv*",
     "*/.config/mozilla*", "*/.hermes/cache*", "*/.hermes/installs*",
     "*/.hermes/tools*", "*/.hermes/.curator_backups*",
+    "*/.hermes/hermes-agent*", "*/.hermes/plugin-catalog*",
+    "*/.hermes/logs*", "*/.hermes/whatsapp*", "*/.hermes/browser-profile*",
 ]
 DEFAULT_DENY = [
     "~/.ssh", "~/.gnupg", "~/.secrets", "~/.password-store",
     "~/.config/BraveSoftware", "~/.config/google-chrome", "~/.mozilla",
-    "~/.config/mozilla", "~/.var/app/*/config/*auth*",
+    "~/.config/mozilla", "~/.hermes/browser-profile", "~/.hermes/whatsapp",
+    "~/.var/app/*/config/*auth*",
 ]
 
 KNOWN_PLACES = [

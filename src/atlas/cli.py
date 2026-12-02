@@ -64,7 +64,7 @@ def cmd_find(args) -> int:
     text = findmod.format_results(results)
     if text:
         print(text)
-        _foot(text)
+        _foot(text, args.quiet)
     else:
         print("(no match)")
     return 0
@@ -144,6 +144,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--limit", type=int, default=20)
     s.add_argument("--in", dest="in_path", default=None)
     s.add_argument("--ext", default=None)
+    s.add_argument("--quiet", action="store_true")
     _config_arg(s)
     s.set_defaults(func=cmd_find)
 
