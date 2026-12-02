@@ -13,7 +13,7 @@ DEFAULT_EXCLUDE_DIRS = [
     ".npm", ".cargo", ".rustup", ".gradle", ".m2", "target", "dist",
     "build", "bin", "obj", ".vs", ".idea", ".next", "AppData",
     "Library/Caches", ".Trash", "Trash", ".snapshots", ".pytest_cache",
-    ".mypy_cache", ".ruff_cache",
+    ".mypy_cache", ".ruff_cache", "ckpt", "checkpoints", ".ipynb_checkpoints",
     # caches, browser/Electron stores, game runtimes
     "Cache", "Cache_Data", "CachedData", "Code Cache", "GPUCache",
     "ShaderCache", "DawnCache", "htmlcache", "blob_storage",

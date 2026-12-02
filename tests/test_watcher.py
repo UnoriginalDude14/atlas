@@ -29,6 +29,18 @@ def test_handler_drops_db_and_excluded(tmp_path):
     assert list(pending) == [str(tmp_path / "notes.md")]
 
 
+def test_really_changed_filters_metadata(tmp_path):
+    conn = init(tmp_path / "a.db")
+    f = tmp_path / "a.txt"
+    f.write_text("x")
+    cache = {}
+    watcher._upsert(conn, f, cache)
+    conn.commit()
+    assert watcher._really_changed(conn, f) is False
+    f.write_text("longer content")
+    assert watcher._really_changed(conn, f) is True
+
+
 def test_replay_applies_without_events(tmp_path):
     conn = init(tmp_path / "a.db")
     f = tmp_path / "a.txt"

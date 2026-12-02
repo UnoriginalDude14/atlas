@@ -74,22 +74,39 @@ def _flush_loop(db_path: Path, pending: dict, lock: threading.Lock):
         for path, (etype, dest) in items:
             op = {"created": "create", "modified": "write", "deleted": "delete",
                   "moved": "move"}.get(etype, "write")
+            p = Path(path)
             try:
-                conn.execute(
-                    "INSERT INTO events(ts, source, op, path) VALUES (?, 'fs', ?, ?)",
-                    (now, op, path),
-                )
-                p = Path(path)
                 if op == "delete":
+                    if p.exists():      # stale delete: the file came back
+                        continue
                     _drop(conn, p)
                 elif op == "move" and dest:
                     _drop(conn, p)
                     _upsert(conn, Path(dest), cache)
                 else:
+                    if not _really_changed(conn, p):
+                        continue        # atime/chmod only, no terrain change
                     _upsert(conn, p, cache)
+                conn.execute(
+                    "INSERT INTO events(ts, source, op, path) VALUES (?, 'fs', ?, ?)",
+                    (now, op, path),
+                )
             except (OSError, sqlite3.Error):
                 continue
         conn.commit()
+
+
+def _really_changed(conn, p: Path) -> bool:
+    """True when size or mtime differs from the index (filters IN_ATTRIB)."""
+    try:
+        st = p.stat()
+    except OSError:
+        return False
+    row = _row(conn, p)
+    if row is None:
+        return True
+    cur = conn.execute("SELECT size, mtime FROM files WHERE id = ?", (row[0],)).fetchone()
+    return cur is None or cur["size"] != st.st_size or cur["mtime"] != int(st.st_mtime)
 
 
 def replay(conn, paused: dict, cache: dict) -> None:
@@ -159,6 +176,28 @@ def _upsert(conn, p: Path, cache: dict) -> None:
     _touch_dir(conn, p.parent)
 
 
+def watch_roots(cfg: dict) -> list[Path]:
+    """Subtrees the daemon watches: `[watch].include`, else places + ~/cally.
+
+    Watching the whole home is not viable: app logs and stores (Discord,
+    Electron, gateway) write continuously and saturate inotify.
+    """
+    inc = cfg.get("watch", {}).get("include") or []
+    if inc:
+        roots = [Path(p).expanduser() for p in inc]
+    else:
+        roots = [Path(v["path"]).expanduser() for v in cfg.get("places", {}).values()]
+        work = Path.home() / "cally"
+        if work.is_dir():
+            roots.append(work)
+    seen, out = set(), []
+    for r in roots:
+        if r.is_dir() and str(r) not in seen:
+            seen.add(str(r))
+            out.append(r)
+    return out
+
+
 def run(cfg: dict, db_path: Path) -> None:
     from watchdog.observers import Observer
 
@@ -169,7 +208,7 @@ def run(cfg: dict, db_path: Path) -> None:
 
     obs = Observer()
     handler = _make_handler(cfg, pending, lock, str(db_path.parent.resolve()))
-    for root in cfgmod.roots(cfg):
+    for root in watch_roots(cfg):
         try:
             obs.schedule(handler, str(root), recursive=True)
             print(f"watching {root}")
