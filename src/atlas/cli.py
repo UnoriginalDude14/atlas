@@ -118,16 +118,19 @@ def cmd_audit(args) -> int:
 def cmd_summarize(args) -> int:
     cfg, conn = _load(args)
     prefix = str(Path(args.in_path).expanduser()) if args.in_path else None
+    where = "f.size <= ?"
+    params: list = [args.max_bytes]
+    if prefix:
+        where += " AND (d.path = ? OR d.path LIKE ?)"
+        params += [prefix, prefix.rstrip("/") + "/%"]
     rows = conn.execute(
-        """SELECT f.id, f.name, f.size, d.path FROM files f JOIN dirs d ON d.id = f.dir_id
-           WHERE f.size <= ? ORDER BY f.mtime DESC LIMIT ?""",
-        (args.max_bytes, args.limit),
+        f"""SELECT f.id, f.name, f.size, d.path FROM files f JOIN dirs d ON d.id = f.dir_id
+            WHERE {where} ORDER BY f.mtime DESC LIMIT ?""",
+        (*params, args.limit),
     ).fetchall()
     n = 0
     for r in rows:
         p = Path(r["path"]) / r["name"]
-        if prefix and not str(p).startswith(prefix):
-            continue
         if cfgmod.is_denied(cfg, p):
             continue
         s = summod.one_line(p)
