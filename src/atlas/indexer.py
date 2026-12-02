@@ -149,4 +149,7 @@ def index(conn, cfg: dict, roots: list[Path] | None = None, quiet: bool = False,
     rollup(conn)
     rebuild_fts(conn)
     conn.commit()
+    if rebuild:
+        conn.execute("VACUUM")
+        conn.commit()
     return {"files": total, "dirs": conn.execute("SELECT COUNT(*) FROM dirs").fetchone()[0]}
