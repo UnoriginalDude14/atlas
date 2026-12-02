@@ -355,13 +355,24 @@ home    = { path = "~",              mode = "watch" }   # default
 [exclude]
 dirs  = ["node_modules", ".git", ".cache", ".venv", "venv", "__pycache__",
          ".npm", ".cargo", ".rustup", ".gradle", ".m2", "target", "dist",
-         "build", ".next", "AppData", "Library/Caches", ".Trash"]
-globs = ["*.tmp", "*.swp", "*.pyc", "~$*", "Thumbs.db", ".DS_Store"]
+         "build", "bin", "obj", ".vs", ".idea", ".next", "AppData",
+         "Library/Caches", ".Trash", "Trash", ".snapshots",
+         # caches, browser/Electron stores, game runtimes
+         "Cache", "Cache_Data", "CachedData", "Code Cache", "GPUCache",
+         "ShaderCache", "DawnCache", "htmlcache", "blob_storage",
+         "Service Worker", "Partitions", "appstream", "steamapps",
+         "steamrt64", "compatdata", "shadercache", ".curator_backups",
+         "node-compile-cache"]
+globs = ["*.tmp", "*.swp", "*.pyc", "~$*", "Thumbs.db", ".DS_Store",
+         "*/.local/share/Steam*", "*/.local/share/flatpak*",
+         "*/.local/share/umu*", "*/.local/share/uv*",
+         "*/.config/mozilla*", "*/.hermes/cache*",
+         "*/.hermes/installs*", "*/.hermes/tools*"]
 
 [deny]                                  # never indexed, never summarised
 paths = ["~/.ssh", "~/.gnupg", "~/.secrets", "~/.password-store",
          "~/.config/BraveSoftware", "~/.config/google-chrome",
-         "~/.mozilla", "~/.var/app/*/config/*auth*"]
+         "~/.mozilla", "~/.config/mozilla", "~/.var/app/*/config/*auth*"]
 
 [places]
 downloads = { path = "~/Downloads",  note = "recent drops" }

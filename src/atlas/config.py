@@ -12,14 +12,26 @@ DEFAULT_EXCLUDE_DIRS = [
     "node_modules", ".git", ".cache", ".venv", "venv", "__pycache__",
     ".npm", ".cargo", ".rustup", ".gradle", ".m2", "target", "dist",
     "build", "bin", "obj", ".vs", ".idea", ".next", "AppData",
-    "Library/Caches", ".Trash", ".snapshots", ".pytest_cache",
+    "Library/Caches", ".Trash", "Trash", ".snapshots", ".pytest_cache",
     ".mypy_cache", ".ruff_cache",
+    # caches, browser/Electron stores, game runtimes
+    "Cache", "Cache_Data", "CachedData", "Code Cache", "GPUCache",
+    "ShaderCache", "DawnCache", "htmlcache", "blob_storage",
+    "Service Worker", "Partitions", "appstream", "steamapps",
+    "steamrt64", "compatdata", "shadercache", ".curator_backups",
+    "node-compile-cache",
 ]
-DEFAULT_EXCLUDE_GLOBS = ["*.tmp", "*.swp", "*.pyc", "~$*", "Thumbs.db", ".DS_Store"]
+DEFAULT_EXCLUDE_GLOBS = [
+    "*.tmp", "*.swp", "*.pyc", "~$*", "Thumbs.db", ".DS_Store",
+    "*/.local/share/Steam*", "*/.local/share/flatpak*",
+    "*/.local/share/umu*", "*/.local/share/uv*",
+    "*/.config/mozilla*", "*/.hermes/cache*", "*/.hermes/installs*",
+    "*/.hermes/tools*", "*/.hermes/.curator_backups*",
+]
 DEFAULT_DENY = [
     "~/.ssh", "~/.gnupg", "~/.secrets", "~/.password-store",
     "~/.config/BraveSoftware", "~/.config/google-chrome", "~/.mozilla",
-    "~/.var/app/*/config/*auth*",
+    "~/.config/mozilla", "~/.var/app/*/config/*auth*",
 ]
 
 KNOWN_PLACES = [

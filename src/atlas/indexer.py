@@ -113,7 +113,13 @@ def rollup(conn) -> None:
     )
 
 
-def index(conn, cfg: dict, roots: list[Path] | None = None, quiet: bool = False) -> dict:
+def index(conn, cfg: dict, roots: list[Path] | None = None, quiet: bool = False,
+          rebuild: bool = False) -> dict:
+    if rebuild:
+        conn.execute("DELETE FROM files")
+        conn.execute("DELETE FROM dirs")
+        conn.execute("DELETE FROM files_fts")
+        conn.commit()
     roots = roots or cfgmod.roots(cfg)
     cache: dict[str, int] = {}
     batch: list[tuple] = []

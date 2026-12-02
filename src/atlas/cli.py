@@ -53,7 +53,7 @@ def cmd_init(args) -> int:
 def cmd_index(args) -> int:
     cfg, conn = _load(args)
     roots = [Path(r).expanduser() for r in args.root] if args.root else None
-    stats = indexer.index(conn, cfg, roots, quiet=args.quiet)
+    stats = indexer.index(conn, cfg, roots, quiet=args.quiet, rebuild=args.rebuild)
     print(f"indexed {stats['files']:,} files · {stats['dirs']:,} dirs")
     return 0
 
@@ -134,6 +134,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     s = sub.add_parser("index", help="walk the roots and build the index")
     s.add_argument("--root", action="append", help="limit to a root (repeatable)")
+    s.add_argument("--rebuild", action="store_true", help="drop the index first")
     s.add_argument("--quiet", action="store_true")
     _config_arg(s)
     s.set_defaults(func=cmd_index)
