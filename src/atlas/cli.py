@@ -10,9 +10,11 @@ from . import config as cfgmod
 from . import db as dbmod
 from . import delta as deltamod
 from . import find as findmod
+from . import audit as auditmod
 from . import indexer
 from . import mapgen
 from . import peek as peekmod
+from . import scan as scanmod
 from . import status as statusmod
 from .tokens import est
 
@@ -60,7 +62,8 @@ def cmd_index(args) -> int:
 
 def cmd_find(args) -> int:
     cfg, conn = _load(args)
-    results = findmod.find(conn, args.query, args.limit, args.in_path, args.ext)
+    results = findmod.find(conn, args.query, args.limit, args.in_path, args.ext,
+                           include_sensitive=args.include_sensitive)
     text = findmod.format_results(results)
     if text:
         print(text)
@@ -92,9 +95,21 @@ def cmd_delta(args) -> int:
 
 def cmd_peek(args) -> int:
     cfg, conn = _load(args)
-    text = peekmod.peek(args.path, args.lines)
+    text = peekmod.peek(args.path, args.lines, conn=conn, cfg=cfg)
     print(text)
     _foot(text, args.quiet)
+    return 0
+
+
+def cmd_scan(args) -> int:
+    cfg, conn = _load(args)
+    print(scanmod.scan(conn, cfg, deep=args.deep, limit=args.limit))
+    return 0
+
+
+def cmd_audit(args) -> int:
+    cfg, conn = _load(args)
+    print(auditmod.tail(conn, args.limit))
     return 0
 
 
@@ -194,6 +209,8 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--limit", type=int, default=20)
     s.add_argument("--in", dest="in_path", default=None)
     s.add_argument("--ext", default=None)
+    s.add_argument("--include-sensitive", action="store_true",
+                   help="also match secret-like names (.env, id_rsa, ...)")
     s.add_argument("--quiet", action="store_true")
     _config_arg(s)
     s.set_defaults(func=cmd_find)
@@ -223,6 +240,17 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("places", help="named roots")
     _config_arg(s)
     s.set_defaults(func=cmd_places)
+
+    s = sub.add_parser("scan", help="secret inventory (names; --deep reads text)")
+    s.add_argument("--deep", action="store_true", help="scan text contents (values never stored)")
+    s.add_argument("--limit", type=int, default=30)
+    _config_arg(s)
+    s.set_defaults(func=cmd_scan)
+
+    s = sub.add_parser("audit", help="recent reads and refused secret accesses")
+    s.add_argument("--limit", type=int, default=25)
+    _config_arg(s)
+    s.set_defaults(func=cmd_audit)
 
     s = sub.add_parser("status", help="index and daemon status")
     _config_arg(s)

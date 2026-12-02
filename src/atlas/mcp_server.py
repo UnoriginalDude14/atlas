@@ -57,9 +57,14 @@ def find(query: str, limit: int = 20, in_path: str = "", ext: str = "") -> str:
 def peek(path: str, lines: int = 15) -> str:
     """Extractive summary of a file before reading it.
 
-    First non-empty line plus headings, capped at ~300 tokens.
+    First non-empty line plus headings, capped at ~300 tokens. Secret-like
+    paths (.env, keys, credentials) are refused and logged.
     """
-    return peekmod.peek(path, lines)
+    conn = _conn()
+    try:
+        return peekmod.peek(path, lines, conn=conn, cfg=cfgmod.load(), tool="mcp")
+    finally:
+        conn.close()
 
 
 @server.tool()

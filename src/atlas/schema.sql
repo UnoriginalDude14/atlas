@@ -61,6 +61,25 @@ CREATE TABLE IF NOT EXISTS places (
 
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
 
+CREATE TABLE IF NOT EXISTS sensitive (
+  path        TEXT PRIMARY KEY,
+  rule        TEXT NOT NULL,
+  detected_at INTEGER NOT NULL,
+  source      TEXT NOT NULL DEFAULT 'name'   -- name | content
+);
+
+CREATE TABLE IF NOT EXISTS audit (
+  id     INTEGER PRIMARY KEY AUTOINCREMENT,
+  ts     INTEGER NOT NULL,
+  tool   TEXT NOT NULL,                -- peek|find|scan|mcp
+  action TEXT NOT NULL,                -- read | refused | scan
+  path   TEXT NOT NULL,
+  rule   TEXT,
+  detail TEXT
+);
+
+CREATE INDEX IF NOT EXISTS audit_ts ON audit(ts DESC);
+
 CREATE INDEX IF NOT EXISTS events_ts   ON events(ts);
 CREATE INDEX IF NOT EXISTS files_dir   ON files(dir_id);
 CREATE INDEX IF NOT EXISTS files_mtime ON files(mtime DESC);

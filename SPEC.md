@@ -418,7 +418,20 @@ project names, "divorce-final.pdf"). Treat the database as confidential.
 - The journal stores **paths and operations only**, never contents.
 - Deny list is applied before indexing; `atlas forget <path>` purges rows,
   events, FTS entries, and summaries for that subtree.
-- Summaries of denied paths can never be produced (the path is never in `files`).
+- **Secret gate, three layers by cost:**
+  1. *Names* — `atlas scan` matches every indexed path against secret patterns
+     (`.env`, `id_*`, `*.pem`, `credentials*`, `Cookies`, …). It reads nothing;
+     the inventory is a list of blocked paths.
+  2. *Reads* — `peek` refuses a secret-like path and writes the attempt to the
+     `audit` table (time, tool, rule). `atlas audit` answers "did an agent try
+     to read my keys?" with a timestamped list.
+  3. *Contents* — `atlas scan --deep` (opt-in) reads text files ≤ 1 MB and
+     matches key shapes (AWS, GitHub, `sk-…`, PEM, JWT, assigned secrets);
+     only the rule name is stored, never the value.
+- A secret-like name is hidden from `find` by default (`--include-sensitive`
+  shows it); denied paths never enter the index at all.
+- The deny list alone is not enough: a project `.env` outside the denied roots
+  is caught by the name rules, not by the path filter. Both always run.
 - Optional at-rest encryption is LATER (§13); not a v1 promise.
 - The benchmark's real task files live in `bench/tasks.local/` and are
   git-ignored; the public repo ships synthetic fixtures only.
@@ -433,7 +446,9 @@ project names, "divorce-final.pdf"). Treat the database as confidential.
 |---|---|---|
 | `atlas map [path] [--budget N] [--depth N]` | ≤ N tokens | terrain view |
 | `atlas find <query> [--in place] [--ext ...] [--limit 20]` | ≤ 250 | ranked paths |
-| `atlas peek <path> [--lines 15]` | ≤ 300 | extractive summary |
+| `atlas peek <path> [--lines 15]` | ≤ 300 | extractive summary (secret-gated) |
+| `atlas scan [--deep]` | — | secret inventory: names, then contents |
+| `atlas audit [--limit 25]` | — | recent reads / refused secret accesses |
 | `atlas delta [--since CURSOR] [--cap 8]` | ≤ 200 | what changed |
 | `atlas places` | ≤ 80 | named roots |
 | `atlas read <path> [--range]` | file size | the real thing |

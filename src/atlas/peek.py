@@ -4,15 +4,28 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from . import audit
+from . import config as cfgmod
+from . import secrets
 from .tokens import est
 
 MAX_TOKENS = 300
 
 
-def peek(path: str, lines: int = 15) -> str:
+def peek(path: str, lines: int = 15, conn=None, cfg: dict | None = None,
+         tool: str = "peek") -> str:
     p = Path(path).expanduser()
+    rule = secrets.classify(p)
+    if rule is None and cfg is not None and cfgmod.is_denied(cfg, p):
+        rule = "deny-list"
+    if rule:
+        if conn is not None:
+            audit.log(conn, tool, "refused", p, rule)
+        return f"(refused: {p.name} matches '{rule}' — secrets are not readable through Atlas)"
     if not p.is_file():
         return f"(not a file: {path})"
+    if conn is not None:
+        audit.log(conn, tool, "read", p)
     try:
         text = p.read_text(errors="replace")
     except OSError as e:
