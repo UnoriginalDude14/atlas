@@ -1,0 +1,37 @@
+# atlas.toml — example manifest (v0.1)
+version = 1
+
+[roots]
+home = { path = "~", mode = "watch" }
+# projets = { path = "~/Ai/projet", mode = "watch" }
+# archive = { path = "~/Archives", mode = "map-only" }
+
+[exclude]
+dirs = [
+  "node_modules", ".git", ".cache", ".venv", "venv", "__pycache__",
+  ".npm", ".cargo", ".rustup", ".gradle", ".m2", "target", "dist",
+  "build", ".next", "AppData", "Library/Caches", ".Trash",
+]
+globs = ["*.tmp", "*.swp", "*.pyc", "~$*", "Thumbs.db", ".DS_Store"]
+
+[deny]
+paths = [
+  "~/.ssh", "~/.gnupg", "~/.secrets", "~/.password-store",
+  "~/.config/BraveSoftware", "~/.config/google-chrome",
+  "~/.mozilla", "~/.var/app/*/config/*auth*",
+]
+
+[places]
+downloads = { path = "~/Downloads", note = "recent drops" }
+documents = { path = "~/Documents", note = "long-term" }
+desktop = { path = "~/Desktop", note = "" }
+projets = { path = "~/Ai/projet", note = "active code" }
+# factures = { path = "~/Documents/factures", note = "invoices" }
+
+[map]
+budget = 800
+cold_days = 180
+half_life_days = 14
+
+[summaries]
+mode = "extractive"

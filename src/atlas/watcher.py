@@ -1,0 +1,135 @@
+"""Watcher daemon: kernel events -> filtered, coalesced journal + live index.
+
+`atlas watch` runs in the foreground. A flusher thread drains the coalescer
+every 2 s and applies the changes to the files table and FTS.
+"""
+
+from __future__ import annotations
+
+import sqlite3
+import threading
+import time
+from pathlib import Path
+
+from . import config as cfgmod
+from . import db as dbmod
+from . import indexer
+
+
+class _Handler:
+    pass
+
+
+def _make_handler(cfg, pending, lock):
+    from watchdog.events import FileSystemEventHandler
+
+    class Handler(FileSystemEventHandler):
+        def on_any_event(self, event):
+            if event.is_directory:
+                return
+            try:
+                p = Path(event.src_path)
+            except (TypeError, ValueError):
+                return
+            if cfgmod.is_denied(cfg, p) or cfgmod.is_excluded(cfg, p):
+                return
+            dest = getattr(event, "dest_path", None)
+            with lock:
+                pending[str(p)] = (event.event_type, str(dest) if dest else None)
+
+    return Handler()
+
+
+def _flush_loop(db_path: Path, pending: dict, lock: threading.Lock):
+    conn = dbmod.connect(db_path)
+    cache: dict[str, int] = {}
+    while True:
+        time.sleep(2)
+        with lock:
+            items = list(pending.items())
+            pending.clear()
+        if not items:
+            continue
+        now = int(time.time())
+        for path, (etype, dest) in items:
+            op = {"created": "create", "modified": "write", "deleted": "delete",
+                  "moved": "move"}.get(etype, "write")
+            try:
+                conn.execute(
+                    "INSERT INTO events(ts, source, op, path) VALUES (?, 'fs', ?, ?)",
+                    (now, op, path),
+                )
+                p = Path(path)
+                if op == "delete":
+                    _drop(conn, p)
+                elif op == "move" and dest:
+                    _drop(conn, p)
+                    _upsert(conn, Path(dest), cache)
+                else:
+                    _upsert(conn, p, cache)
+            except (OSError, sqlite3.Error):
+                continue
+        conn.commit()
+
+
+def _row(conn, p: Path):
+    return conn.execute(
+        "SELECT f.id FROM files f JOIN dirs d ON d.id = f.dir_id "
+        "WHERE d.path = ? AND f.name = ?",
+        (str(p.parent), p.name),
+    ).fetchone()
+
+
+def _drop(conn, p: Path) -> None:
+    row = _row(conn, p)
+    if row:
+        conn.execute("DELETE FROM files WHERE id = ?", (row[0],))
+        conn.execute("DELETE FROM files_fts WHERE rowid = ?", (row[0],))
+
+
+def _upsert(conn, p: Path, cache: dict) -> None:
+    if not p.is_file():
+        return
+    st = p.stat()
+    did = indexer.ensure_dir(conn, p.parent, cache)
+    conn.execute(
+        """INSERT INTO files(dir_id, name, ext, size, mtime) VALUES (?, ?, ?, ?, ?)
+           ON CONFLICT(dir_id, name) DO UPDATE SET
+             ext = excluded.ext, size = excluded.size, mtime = excluded.mtime""",
+        (did, p.name, p.suffix.lower().lstrip(".") or None, st.st_size, int(st.st_mtime)),
+    )
+    row = conn.execute(
+        "SELECT id FROM files WHERE dir_id = ? AND name = ?", (did, p.name)
+    ).fetchone()
+    if row:
+        conn.execute("DELETE FROM files_fts WHERE rowid = ?", (row[0],))
+        conn.execute(
+            "INSERT INTO files_fts(rowid, name, path) VALUES (?, ?, ?)",
+            (row[0], p.name, str(p)),
+        )
+
+
+def run(cfg: dict, db_path: Path) -> None:
+    from watchdog.observers import Observer
+
+    dbmod.ensure(db_path)
+    pending: dict = {}
+    lock = threading.Lock()
+    threading.Thread(target=_flush_loop, args=(db_path, pending, lock), daemon=True).start()
+
+    obs = Observer()
+    handler = _make_handler(cfg, pending, lock)
+    for root in cfgmod.roots(cfg):
+        try:
+            obs.schedule(handler, str(root), recursive=True)
+            print(f"watching {root}")
+        except OSError as e:
+            print(f"cannot watch {root}: {e}")
+            print("on Linux, raise the limit: fs.inotify.max_user_watches = 524288")
+    obs.start()
+    try:
+        while True:
+            time.sleep(3600)
+    except KeyboardInterrupt:
+        obs.stop()
+    obs.join()

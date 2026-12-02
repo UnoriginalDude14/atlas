@@ -1,0 +1,8 @@
+{
+  "id": "find-vault",
+  "prompt": "Where do my Obsidian notes live? Give me the path.",
+  "root": "~",
+  "expected_paths": ["~/Documents/Obsidian Vault"],
+  "max_turns": 6,
+  "notes": "a path answer is enough; no file content needed"
+}

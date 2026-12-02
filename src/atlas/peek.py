@@ -1,0 +1,33 @@
+"""Extractive peek: a cheap summary of a file before reading it."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from .tokens import est
+
+MAX_TOKENS = 300
+
+
+def peek(path: str, lines: int = 15) -> str:
+    p = Path(path).expanduser()
+    if not p.is_file():
+        return f"(not a file: {path})"
+    try:
+        text = p.read_text(errors="replace")
+    except OSError as e:
+        return f"(unreadable: {e})"
+    all_lines = text.splitlines()
+    first = next((l.strip() for l in all_lines if l.strip()), "")
+    headings = [l.strip() for l in all_lines if l.lstrip().startswith("#")][:8]
+    home = str(Path.home())
+    shown = str(p)
+    if shown.startswith(home):
+        shown = "~" + shown[len(home):]
+    body = "\n".join(all_lines[:lines])
+    out = f"{shown} · {len(all_lines)} lines\n"
+    out += (first + "\n") if first else ""
+    out += ("\n".join(headings) if headings else body)
+    while est(out) > MAX_TOKENS and len(out) > 40:
+        out = out[: int(len(out) * 0.9)].rstrip() + " …"
+    return out

@@ -1,0 +1,66 @@
+# Atlas
+
+A **token-budgeted, permissioned map of your filesystem** for LLM agents.
+
+An agent burns tokens rediscovering a disk it could know. Atlas watches your home
+directory, keeps a local SQLite index, and answers five cheap questions:
+
+| Command | What it returns |
+|---|---|
+| `atlas map` | a terrain view under a hard token budget (default 800) |
+| `atlas find` | ranked paths, never file contents |
+| `atlas delta` | what changed since your last turn (O(change), not O(files)) |
+| `atlas peek` | an extractive summary before you open the file |
+| `atlas places` | named roots — `downloads`, `projets`, `factures` |
+
+Local-first. No network. Secrets denied by default. Your repo's `.gitignore` is
+respected on git trees, so `node_modules` never enters the index.
+
+## Status
+
+**v0.1 scaffold.** The journal, indexer, `find`, `map`, `delta`, `peek`, `places`
+and `status` commands are implemented and tested. Next: MCP server, benchmark
+harness, Windows watcher. See [SPEC.md](SPEC.md) for the full design and the
+milestones.
+
+## Install from source
+
+```bash
+git clone https://github.com/UnoriginalDude14/atlas
+cd atlas
+uv sync
+```
+
+## Quickstart
+
+```bash
+uv run atlas init          # writes ~/.config/atlas/atlas.toml and the index
+uv run atlas index         # walk the roots
+uv run atlas map           # terrain view, <= 800 tokens
+uv run atlas find invoice  # ranked paths
+uv run atlas delta         # what changed since the cursor
+uv run atlas watch         # foreground watcher (systemd unit later)
+```
+
+The index lives at `~/.local/share/atlas/atlas.db` on Linux,
+`%LOCALAPPDATA%\Atlas\atlas.db` on Windows,
+`~/Library/Application Support/Atlas/atlas.db` on macOS.
+
+## Design in one paragraph
+
+The map is a **view**, not a dump: it is generated on demand from the index under
+a token budget, and the agent pulls it only when it needs to. Freshness is
+**O(change)**: a watcher journals events, and each agent keeps a cursor, so "what
+changed since my last turn" costs a few lines — or nothing. The defaults do the
+heavy lifting: on the reference laptop, 1,071,758 files collapse to ~301,664
+indexed files after standard exclusions. Git repositories are indexed through
+`git ls-files --exclude-standard`, so the repo's own ignore rules do the work.
+
+## Non-goals
+
+Not a search UI, not a file organiser, not a backup tool, not a sandbox. It
+informs the agent; it does not restrict it. No embeddings in v1.
+
+## Licence
+
+MIT.

@@ -1,0 +1,188 @@
+"""Atlas CLI."""
+
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+
+from . import config as cfgmod
+from . import db as dbmod
+from . import delta as deltamod
+from . import find as findmod
+from . import indexer
+from . import mapgen
+from . import peek as peekmod
+from . import status as statusmod
+from .tokens import est
+
+
+def _load(args):
+    cfg = cfgmod.load(getattr(args, "config", None))
+    conn = dbmod.ensure(cfgmod.data_path())
+    return cfg, conn
+
+
+def _foot(text: str, quiet: bool = False) -> None:
+    if not quiet and text:
+        print(f"(tokens: {est(text)})")
+
+
+def _config_arg(p: argparse.ArgumentParser) -> None:
+    p.add_argument("-c", "--config", default=None, help="path to atlas.toml")
+
+
+def cmd_init(args) -> int:
+    manifest = Path(args.config).expanduser() if args.config else cfgmod.config_path()
+    exists = manifest.exists()
+    if not exists or args.force:
+        p = cfgmod.write_default(args.config)
+        print(f"manifest: {p}")
+    else:
+        print(f"manifest: {manifest} (exists, use --force)")
+    dbmod.ensure(cfgmod.data_path())
+    conn = dbmod.ensure(cfgmod.data_path())
+    cur = conn.execute("SELECT COALESCE(MAX(id), 0) FROM events").fetchone()[0]
+    conn.execute("INSERT OR IGNORE INTO meta(key, value) VALUES ('cursor:default', ?)", (str(cur),))
+    conn.commit()
+    print(f"index:    {cfgmod.data_path()}")
+    print("next:     atlas index")
+    return 0
+
+
+def cmd_index(args) -> int:
+    cfg, conn = _load(args)
+    roots = [Path(r).expanduser() for r in args.root] if args.root else None
+    stats = indexer.index(conn, cfg, roots, quiet=args.quiet)
+    print(f"indexed {stats['files']:,} files · {stats['dirs']:,} dirs")
+    return 0
+
+
+def cmd_find(args) -> int:
+    cfg, conn = _load(args)
+    results = findmod.find(conn, args.query, args.limit, args.in_path, args.ext)
+    text = findmod.format_results(results)
+    if text:
+        print(text)
+        _foot(text)
+    else:
+        print("(no match)")
+    return 0
+
+
+def cmd_map(args) -> int:
+    cfg, conn = _load(args)
+    budget = args.budget or cfg.get("map", {}).get("budget", 800)
+    text = mapgen.build(conn, cfg, args.path, budget, args.depth)
+    print(text)
+    _foot(text, args.quiet)
+    return 0
+
+
+def cmd_delta(args) -> int:
+    cfg, conn = _load(args)
+    text = deltamod.get_delta(conn, args.cursor, args.cap)
+    if text:
+        print(text)
+        _foot(text, args.quiet)
+    elif not args.quiet:
+        print("(no changes)")
+    return 0
+
+
+def cmd_peek(args) -> int:
+    cfg, conn = _load(args)
+    text = peekmod.peek(args.path, args.lines)
+    print(text)
+    _foot(text, args.quiet)
+    return 0
+
+
+def cmd_places(args) -> int:
+    cfg = cfgmod.load(args.config)
+    print(statusmod.places(cfg))
+    return 0
+
+
+def cmd_status(args) -> int:
+    cfg, conn = _load(args)
+    print(statusmod.status(conn, cfg))
+    return 0
+
+
+def cmd_watch(args) -> int:
+    from . import watcher
+    cfg = cfgmod.load(args.config)
+    watcher.run(cfg, cfgmod.data_path())
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="atlas", description="Token-budgeted filesystem map for agents")
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    s = sub.add_parser("init", help="write the manifest and create the index")
+    s.add_argument("--force", action="store_true")
+    _config_arg(s)
+    s.set_defaults(func=cmd_init)
+
+    s = sub.add_parser("index", help="walk the roots and build the index")
+    s.add_argument("--root", action="append", help="limit to a root (repeatable)")
+    s.add_argument("--quiet", action="store_true")
+    _config_arg(s)
+    s.set_defaults(func=cmd_index)
+
+    s = sub.add_parser("find", help="ranked filename search")
+    s.add_argument("query")
+    s.add_argument("--limit", type=int, default=20)
+    s.add_argument("--in", dest="in_path", default=None)
+    s.add_argument("--ext", default=None)
+    _config_arg(s)
+    s.set_defaults(func=cmd_find)
+
+    s = sub.add_parser("map", help="token-budgeted terrain map")
+    s.add_argument("path", nargs="?", default=None)
+    s.add_argument("--budget", type=int, default=None)
+    s.add_argument("--depth", type=int, default=4)
+    s.add_argument("--quiet", action="store_true")
+    _config_arg(s)
+    s.set_defaults(func=cmd_map)
+
+    s = sub.add_parser("delta", help="what changed since a cursor")
+    s.add_argument("--cursor", default="default")
+    s.add_argument("--cap", type=int, default=8)
+    s.add_argument("--quiet", action="store_true")
+    _config_arg(s)
+    s.set_defaults(func=cmd_delta)
+
+    s = sub.add_parser("peek", help="extractive summary of a file")
+    s.add_argument("path")
+    s.add_argument("--lines", type=int, default=15)
+    s.add_argument("--quiet", action="store_true")
+    _config_arg(s)
+    s.set_defaults(func=cmd_peek)
+
+    s = sub.add_parser("places", help="named roots")
+    _config_arg(s)
+    s.set_defaults(func=cmd_places)
+
+    s = sub.add_parser("status", help="index and daemon status")
+    _config_arg(s)
+    s.set_defaults(func=cmd_status)
+
+    s = sub.add_parser("watch", help="run the watcher daemon (foreground)")
+    _config_arg(s)
+    s.set_defaults(func=cmd_watch)
+
+    return p
+
+
+def main(argv=None) -> int:
+    args = build_parser().parse_args(argv)
+    try:
+        return args.func(args)
+    except KeyboardInterrupt:
+        return 130
+    except Exception as e:  # noqa: BLE001 - CLI boundary
+        print(f"atlas: {e}", file=sys.stderr)
+        return 1

@@ -1,0 +1,146 @@
+"""Filesystem walker and indexer.
+
+Git repositories are indexed through `git ls-files -co --exclude-standard`, so
+the repo's own ignore rules do the filtering. Everything else is walked with
+Atlas' exclude list.
+"""
+
+from __future__ import annotations
+
+import os
+import stat
+import subprocess
+from pathlib import Path
+from typing import Iterable
+
+from . import config as cfgmod
+from .db import connect
+
+
+def _git_files(dirpath: Path) -> list[str] | None:
+    try:
+        out = subprocess.run(
+            ["git", "-C", str(dirpath), "ls-files", "-co", "--exclude-standard", "-z"],
+            capture_output=True,
+            timeout=180,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if out.returncode != 0:
+        return None
+    return [x for x in out.stdout.decode("utf-8", "replace").split("\0") if x]
+
+
+def iter_files(root: Path, cfg: dict) -> Iterable[Path]:
+    root = Path(root)
+    for dirpath, dirnames, filenames in os.walk(root, topdown=True, followlinks=False):
+        dp = Path(dirpath)
+        if ".git" in dirnames or (dp / ".git").exists():
+            files = _git_files(dp)
+            if files is not None:
+                for rel in files:
+                    p = dp / rel
+                    if p.is_symlink() or not p.exists():
+                        continue
+                    yield p
+                dirnames[:] = []
+                continue
+        keep = []
+        for d in dirnames:
+            p = dp / d
+            if p.is_symlink():
+                continue
+            if cfgmod.is_denied(cfg, p) or cfgmod.is_excluded(cfg, p):
+                continue
+            keep.append(d)
+        dirnames[:] = keep
+        for f in filenames:
+            p = dp / f
+            if p.is_symlink():
+                continue
+            if cfgmod.is_denied(cfg, p) or cfgmod.is_excluded(cfg, p):
+                continue
+            yield p
+
+
+def ensure_dir(conn, path: Path, cache: dict[str, int]) -> int:
+    s = str(path)
+    if s in cache:
+        return cache[s]
+    chain = []
+    p = path
+    while str(p) not in cache and p != p.parent:
+        chain.append(p)
+        p = p.parent
+    parent_id = cache.get(str(p))
+    for d in reversed(chain):
+        name = d.name or str(d)
+        row = conn.execute(
+            """INSERT INTO dirs(path, name, depth, parent_id) VALUES (?, ?, ?, ?)
+               ON CONFLICT(path) DO UPDATE SET name = excluded.name
+               RETURNING id""",
+            (str(d), name, len(d.parts), parent_id),
+        ).fetchone()
+        parent_id = row[0]
+        cache[str(d)] = parent_id
+    return cache[s]
+
+
+def _flush(conn, batch: list[tuple]) -> None:
+    conn.executemany(
+        """INSERT INTO files(dir_id, name, ext, size, mtime) VALUES (?, ?, ?, ?, ?)
+           ON CONFLICT(dir_id, name) DO UPDATE SET
+             ext = excluded.ext, size = excluded.size, mtime = excluded.mtime""",
+        batch,
+    )
+
+
+def rebuild_fts(conn) -> None:
+    conn.execute("DELETE FROM files_fts")
+    conn.execute(
+        """INSERT INTO files_fts(rowid, name, path)
+           SELECT f.id, f.name, d.path || '/' || f.name
+           FROM files f JOIN dirs d ON d.id = f.dir_id"""
+    )
+
+
+def rollup(conn) -> None:
+    conn.execute(
+        """UPDATE dirs SET
+             file_count   = (SELECT COUNT(*) FROM files WHERE dir_id = dirs.id),
+             total_bytes  = (SELECT COALESCE(SUM(size), 0) FROM files WHERE dir_id = dirs.id),
+             newest_mtime = (SELECT MAX(mtime) FROM files WHERE dir_id = dirs.id)"""
+    )
+
+
+def index(conn, cfg: dict, roots: list[Path] | None = None, quiet: bool = False) -> dict:
+    roots = roots or cfgmod.roots(cfg)
+    cache: dict[str, int] = {}
+    batch: list[tuple] = []
+    total = 0
+    for root in roots:
+        for p in iter_files(root, cfg):
+            try:
+                st = p.stat()
+            except OSError:
+                continue
+            if not stat.S_ISREG(st.st_mode):
+                continue
+            dir_id = ensure_dir(conn, p.parent, cache)
+            ext = p.suffix.lower().lstrip(".") or None
+            batch.append((dir_id, p.name, ext, st.st_size, int(st.st_mtime)))
+            total += 1
+            if len(batch) >= 1000:
+                _flush(conn, batch)
+                batch.clear()
+                conn.commit()
+                if not quiet and total % 10000 == 0:
+                    print(f"  indexed {total:,} files…")
+        if batch:
+            _flush(conn, batch)
+            batch.clear()
+        conn.commit()
+    rollup(conn)
+    rebuild_fts(conn)
+    conn.commit()
+    return {"files": total, "dirs": conn.execute("SELECT COUNT(*) FROM dirs").fetchone()[0]}

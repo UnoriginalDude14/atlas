@@ -1,0 +1,73 @@
+"""Filename search over the index: FTS5 first, LIKE fallback."""
+
+from __future__ import annotations
+
+import re
+import sqlite3
+from pathlib import Path
+
+from .tokens import est
+
+
+def _fts_query(q: str) -> str:
+    toks = [t for t in re.split(r"\s+", q.strip()) if t]
+    return " ".join('"%s"*' % t.replace('"', "") for t in toks)
+
+
+def find(conn, query: str, limit: int = 20, in_path: str | None = None,
+         ext: str | None = None) -> list[dict]:
+    q = query.strip()
+    if not q:
+        return []
+    rows = []
+    match = _fts_query(q)
+    if match:
+        try:
+            rows = conn.execute(
+                """SELECT f.id, f.name, d.path, f.size, f.mtime, f.access_count,
+                          bm25(files_fts) AS rank
+                   FROM files_fts
+                   JOIN files f ON f.id = files_fts.rowid
+                   JOIN dirs  d ON d.id = f.dir_id
+                   WHERE files_fts MATCH ?
+                   ORDER BY rank
+                   LIMIT 300""",
+                (match,),
+            ).fetchall()
+        except sqlite3.OperationalError:
+            rows = []
+    if not rows:
+        rows = conn.execute(
+            """SELECT f.id, f.name, d.path, f.size, f.mtime, f.access_count, 1e9 AS rank
+               FROM files f JOIN dirs d ON d.id = f.dir_id
+               WHERE f.name LIKE ? ORDER BY f.mtime DESC LIMIT 300""",
+            (f"%{q}%",),
+        ).fetchall()
+
+    prefix = str(Path(in_path).expanduser()) if in_path else None
+    want_ext = ext.lower().lstrip(".") if ext else None
+    out = []
+    for r in rows:
+        if prefix and not str(r["path"]).startswith(prefix):
+            continue
+        if want_ext and not r["name"].lower().endswith("." + want_ext):
+            continue
+        out.append(dict(r))
+        if len(out) >= limit:
+            break
+    for i, r in enumerate(out):
+        r["confidence"] = max(0.5, 0.95 - i * 0.015)
+    return out
+
+
+def format_results(results: list[dict]) -> str:
+    if not results:
+        return ""
+    lines = []
+    home = str(Path.home())
+    for r in results:
+        p = f"{r['path']}/{r['name']}"
+        if p.startswith(home):
+            p = "~" + p[len(home):]
+        lines.append(f"{p}  {int(r['confidence'] * 100)}%")
+    return "\n".join(lines)
