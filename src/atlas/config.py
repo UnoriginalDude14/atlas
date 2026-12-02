@@ -31,7 +31,7 @@ DEFAULT_EXCLUDE_GLOBS = [
     "*/.hermes/logs*", "*/.hermes/whatsapp*", "*/.hermes/browser-profile*",
     "*/.hermes/state.db*", "*/.hermes/sessions*", "*/.hermes/runtime*",
     "*/.hermes/gateway*", "*/.local/share/atlas*", "*/.hermes",
-    "*/.local/state*",
+    "*/.local/state*", "*/.hermes-tmp.*", "*/.goutputstream-*",
     "*/.wine/drive_c/windows*",
 ]
 DEFAULT_DENY = [
