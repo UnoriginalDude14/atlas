@@ -536,7 +536,7 @@ total cost. Unflattering results go in the report too.
 | M1 | `atlasd` journal + `atlas delta` | freshness ≤ 2 s |
 | M2 | indexer + `atlas find` + `atlas status` | find ≤ 150 ms @ 300k |
 | M3 | map + places + budget allocator | map ≤ 800 tokens, ≤ 50 ms |
-| M4 | MCP server + Hermes skill + delta hook | end-to-end with an agent |
+| M4 | MCP server + Hermes skill + delta hook | MCP done and tested; delta hook next |
 | M5 | benchmark + report | acceptance targets met |
 | M6 | Windows watcher (USN optional), packaging, docs | works on a fresh Windows box |
 

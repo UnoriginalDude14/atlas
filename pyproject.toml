@@ -6,7 +6,10 @@ readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
 authors = [{ name = "Uriel" }]
-dependencies = ["watchdog>=4.0"]
+dependencies = [
+    "mcp>=2.0",
+    "watchdog>=4.0",
+]
 
 [project.urls]
 Homepage = "https://github.com/UnoriginalDude14/atlas"

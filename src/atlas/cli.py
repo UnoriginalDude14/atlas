@@ -117,6 +117,12 @@ def cmd_watch(args) -> int:
     return 0
 
 
+def cmd_mcp(args) -> int:
+    from . import mcp_server
+    mcp_server.run()
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="atlas", description="Token-budgeted filesystem map for agents")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -173,6 +179,10 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("watch", help="run the watcher daemon (foreground)")
     _config_arg(s)
     s.set_defaults(func=cmd_watch)
+
+    s = sub.add_parser("mcp", help="run the MCP server over stdio")
+    _config_arg(s)
+    s.set_defaults(func=cmd_mcp)
 
     return p
 

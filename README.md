@@ -18,10 +18,10 @@ respected on git trees, so `node_modules` never enters the index.
 
 ## Status
 
-**v0.1 scaffold.** The journal, indexer, `find`, `map`, `delta`, `peek`, `places`
-and `status` commands are implemented and tested. Next: MCP server, benchmark
-harness, Windows watcher. See [SPEC.md](SPEC.md) for the full design and the
-milestones.
+**v0.1 scaffold.** The journal, indexer, `find`, `map`, `delta`, `peek`,
+`places`, `status`, the watchdog daemon and the MCP server are implemented and
+tested. Next: per-turn Hermes hook, benchmark harness (M5), systemd unit,
+Windows watcher. See [SPEC.md](SPEC.md) for the full design and the milestones.
 
 ## Install from source
 
@@ -29,6 +29,12 @@ milestones.
 git clone https://github.com/UnoriginalDude14/atlas
 cd atlas
 uv sync
+```
+
+Or install it as a global command:
+
+```bash
+uv tool install --editable .   # `atlas` on PATH, live source
 ```
 
 ## Quickstart
@@ -45,6 +51,27 @@ uv run atlas watch         # foreground watcher (systemd unit later)
 The index lives at `~/.local/share/atlas/atlas.db` on Linux,
 `%LOCALAPPDATA%\Atlas\atlas.db` on Windows,
 `~/Library/Application Support/Atlas/atlas.db` on macOS.
+
+## MCP server
+
+`atlas mcp` speaks MCP over stdio. Tools: `map`, `find`, `peek`, `delta`,
+`places`, `status`.
+
+Hermes:
+
+```bash
+printf 'y\n' | hermes mcp add atlas --command atlas --args mcp
+```
+
+Then `/reload-mcp` (or a new session) exposes `mcp_atlas_map`,
+`mcp_atlas_find`, `mcp_atlas_peek`, `mcp_atlas_delta`, `mcp_atlas_places`,
+`mcp_atlas_status`.
+
+Claude Code and any other MCP client:
+
+```bash
+claude mcp add atlas -- atlas mcp
+```
 
 ## Design in one paragraph
 
