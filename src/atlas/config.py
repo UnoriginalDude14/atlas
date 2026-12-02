@@ -9,7 +9,7 @@ import tomllib
 from pathlib import Path
 
 DEFAULT_EXCLUDE_DIRS = [
-    "node_modules", ".git", ".cache", ".venv", "venv", "__pycache__",
+    "node_modules", ".git", ".cache", "cache", ".venv", "venv", "__pycache__",
     ".npm", ".cargo", ".rustup", ".gradle", ".m2", "target", "dist",
     "build", "bin", "obj", ".vs", ".idea", ".next", "AppData",
     "Library/Caches", ".Trash", "Trash", ".snapshots", ".pytest_cache",
@@ -29,12 +29,13 @@ DEFAULT_EXCLUDE_GLOBS = [
     "*/.hermes/tools*", "*/.hermes/.curator_backups*",
     "*/.hermes/hermes-agent*", "*/.hermes/plugin-catalog*",
     "*/.hermes/logs*", "*/.hermes/whatsapp*", "*/.hermes/browser-profile*",
+    "*/.wine/drive_c/windows*",
 ]
 DEFAULT_DENY = [
     "~/.ssh", "~/.gnupg", "~/.secrets", "~/.password-store",
     "~/.config/BraveSoftware", "~/.config/google-chrome", "~/.mozilla",
     "~/.config/mozilla", "~/.hermes/browser-profile", "~/.hermes/whatsapp",
-    "~/.var/app/*/config/*auth*",
+    "~/.steam", "~/.var/app/*/config/*auth*",
 ]
 
 KNOWN_PLACES = [
@@ -75,10 +76,29 @@ def expand(p: str) -> Path:
 
 def detect_places() -> dict:
     places = {}
-    for name, folder, note in KNOWN_PLACES:
-        p = Path.home() / folder
-        if p.is_dir():
-            places[name] = {"path": str(p), "note": note}
+    xdg = {}
+    try:
+        p = Path(os.environ.get("XDG_CONFIG_HOME", str(Path.home() / ".config"))) / "user-dirs.dirs"
+        if p.exists():
+            for line in p.read_text(errors="replace").splitlines():
+                line = line.strip()
+                if line.startswith("XDG_") and "=" in line:
+                    k, v = line.split("=", 1)
+                    xdg[k.strip()] = v.strip().strip('"').replace("$HOME", str(Path.home()))
+    except OSError:
+        pass
+    mapping = {
+        "downloads": ("XDG_DOWNLOAD_DIR", "Downloads", "recent drops"),
+        "documents": ("XDG_DOCUMENTS_DIR", "Documents", "long-term"),
+        "desktop": ("XDG_DESKTOP_DIR", "Desktop", ""),
+        "pictures": ("XDG_PICTURES_DIR", "Pictures", ""),
+        "music": ("XDG_MUSIC_DIR", "Music", ""),
+        "videos": ("XDG_VIDEOS_DIR", "Videos", ""),
+    }
+    for name, (key, fallback, note) in mapping.items():
+        candidate = xdg.get(key) or str(Path.home() / fallback)
+        if Path(candidate).is_dir():
+            places[name] = {"path": candidate, "note": note}
     projet = Path.home() / "Ai" / "projet"
     if projet.is_dir():
         places["projets"] = {"path": str(projet), "note": "active code"}

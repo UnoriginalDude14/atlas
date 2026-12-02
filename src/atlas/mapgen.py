@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import time
 from pathlib import Path
 
@@ -80,7 +81,8 @@ def _score(d, now: float, half_life_days: float) -> float:
     rec = 1 / (1 + days / 30)
     place = 1.0 if d.get("is_place") else 0.0
     code = min(1.0, d["exts"].get("_code", 0) / max(1, d["files"]))
-    return 0.35 * frec + 0.25 * rec + 0.20 * place + 0.10 * code
+    size = min(1.0, math.log10(1 + d["files"]) / 5)
+    return 0.30 * frec + 0.20 * rec + 0.20 * place + 0.10 * code + 0.20 * size
 
 
 def _line(d, depth: int, now: float, half_life: float) -> str:
