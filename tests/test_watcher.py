@@ -1,0 +1,28 @@
+import threading
+
+from atlas import watcher
+
+
+class Event:
+    def __init__(self, path, event_type="modified"):
+        self.src_path = str(path)
+        self.event_type = event_type
+        self.is_directory = False
+        self.dest_path = None
+
+
+def test_handler_drops_db_and_excluded(tmp_path):
+    cfg = {"exclude": {"dirs": ["node_modules"], "globs": []},
+           "deny": {"paths": [str(tmp_path / "deny")]}}
+    pending = {}
+    lock = threading.Lock()
+    db_dir = tmp_path / "data"
+    h = watcher._make_handler(cfg, pending, lock, str(db_dir))
+
+    h.on_any_event(Event(db_dir / "atlas.db-wal"))
+    h.on_any_event(Event(tmp_path / "node_modules" / "x.js"))
+    h.on_any_event(Event(tmp_path / "deny" / "secret.txt"))
+    assert pending == {}
+
+    h.on_any_event(Event(tmp_path / "notes.md"))
+    assert list(pending) == [str(tmp_path / "notes.md")]

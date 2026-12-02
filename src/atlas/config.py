@@ -30,14 +30,18 @@ DEFAULT_EXCLUDE_GLOBS = [
     "*/.hermes/hermes-agent*", "*/.hermes/plugin-catalog*",
     "*/.hermes/logs*", "*/.hermes/whatsapp*", "*/.hermes/browser-profile*",
     "*/.hermes/state.db*", "*/.hermes/sessions*", "*/.hermes/runtime*",
+    "*/.hermes/gateway*", "*/.local/share/atlas*", "*/.hermes",
+    "*/.local/state*",
     "*/.wine/drive_c/windows*",
 ]
 DEFAULT_DENY = [
     "~/.ssh", "~/.gnupg", "~/.secrets", "~/.password-store",
     "~/.config/BraveSoftware", "~/.config/google-chrome", "~/.mozilla",
     "~/.config/mozilla", "~/.hermes/browser-profile", "~/.hermes/whatsapp",
-    "~/.hermes/.env", "~/.hermes/auth.json", "~/.steam",
+    "~/.hermes/.env", "~/.hermes/auth.json", "~/.hermes/state-snapshots",
+    "~/.codex/auth.json", "~/.steam",
     "~/.config/heroic/gog_store/auth.json", "~/.var/app/*/config/*auth*",
+    "*/.env", "*/.env.*",
 ]
 
 KNOWN_PLACES = [

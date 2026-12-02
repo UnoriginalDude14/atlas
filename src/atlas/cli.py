@@ -123,6 +123,35 @@ def cmd_mcp(args) -> int:
     return 0
 
 
+def cmd_prune(args) -> int:
+    """Delete rows that no longer match the exclude/deny filters."""
+    cfg, conn = _load(args)
+    rows = conn.execute(
+        "SELECT f.id, f.name, d.path FROM files f JOIN dirs d ON d.id = f.dir_id"
+    ).fetchall()
+    bad = []
+    for r in rows:
+        p = Path(r["path"]) / r["name"]
+        if cfgmod.is_denied(cfg, p) or cfgmod.is_excluded(cfg, p):
+            bad.append(r["id"])
+    if args.dry_run:
+        print(f"would prune {len(bad):,} files")
+        return 0
+    for i in range(0, len(bad), 500):
+        chunk = [(x,) for x in bad[i:i + 500]]
+        conn.executemany("DELETE FROM files WHERE id = ?", chunk)
+        conn.executemany("DELETE FROM files_fts WHERE rowid = ?", chunk)
+    conn.commit()
+    conn.execute(
+        """DELETE FROM dirs
+           WHERE id NOT IN (SELECT DISTINCT dir_id FROM files)
+             AND id NOT IN (SELECT DISTINCT parent_id FROM dirs WHERE parent_id IS NOT NULL)"""
+    )
+    conn.commit()
+    print(f"pruned {len(bad):,} files")
+    return 0
+
+
 def cmd_hook(args) -> int:
     """pre_llm_call shell hook: read stdin JSON, emit {"context": ...} or nothing."""
     import json
@@ -211,6 +240,11 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--cap", type=int, default=6)
     _config_arg(s)
     s.set_defaults(func=cmd_hook)
+
+    s = sub.add_parser("prune", help="drop files that no longer match the filters")
+    s.add_argument("--dry-run", action="store_true")
+    _config_arg(s)
+    s.set_defaults(func=cmd_prune)
 
     return p
 

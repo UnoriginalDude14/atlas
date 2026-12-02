@@ -6,6 +6,7 @@ every 2 s and applies the changes to the files table and FTS.
 
 from __future__ import annotations
 
+import os
 import sqlite3
 import threading
 import time
@@ -20,7 +21,7 @@ class _Handler:
     pass
 
 
-def _make_handler(cfg, pending, lock):
+def _make_handler(cfg, pending, lock, db_dir: str | None = None):
     from watchdog.events import FileSystemEventHandler
 
     class Handler(FileSystemEventHandler):
@@ -31,6 +32,8 @@ def _make_handler(cfg, pending, lock):
                 p = Path(event.src_path)
             except (TypeError, ValueError):
                 return
+            if db_dir and str(p.resolve()).startswith(db_dir + os.sep):
+                return  # never journal the index's own WAL churn
             if cfgmod.is_denied(cfg, p) or cfgmod.is_excluded(cfg, p):
                 return
             dest = getattr(event, "dest_path", None)
@@ -118,7 +121,7 @@ def run(cfg: dict, db_path: Path) -> None:
     threading.Thread(target=_flush_loop, args=(db_path, pending, lock), daemon=True).start()
 
     obs = Observer()
-    handler = _make_handler(cfg, pending, lock)
+    handler = _make_handler(cfg, pending, lock, str(db_path.parent.resolve()))
     for root in cfgmod.roots(cfg):
         try:
             obs.schedule(handler, str(root), recursive=True)
