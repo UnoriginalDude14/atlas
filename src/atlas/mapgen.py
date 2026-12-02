@@ -121,7 +121,10 @@ def build(conn, cfg: dict, root: str | None = None, budget: int = 800,
     if node is None:
         return f"(no indexed directory under {target})"
 
-    header = f"# {_short(node['path'])}/  ·  {node['files']:,} files  ·  {len(dirs):,} dirs"
+    prefix = node["path"] + "/"
+    n_dirs = sum(1 for d in dirs.values()
+                 if d["path"] == node["path"] or d["path"].startswith(prefix))
+    header = f"# {_short(node['path'])}/  ·  {node['files']:,} files  ·  {n_dirs:,} dirs"
     places = ", ".join(cfg.get("places", {}).keys()) or "-"
     out = [header, f"places: {places}"]
     used = est("\n".join(out))
