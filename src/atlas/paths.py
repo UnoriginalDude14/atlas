@@ -14,6 +14,11 @@ def under(p: str) -> str:
     return str(p).rstrip("/\\") + os.sep
 
 
+def like_escape(s: str) -> str:
+    """Escape LIKE metacharacters so a path containing % or _ stays literal."""
+    return str(s).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
 def like_prefix(p: str) -> str:
-    """Pattern for `LIKE`: everything below the directory."""
-    return under(p) + "%"
+    """Pattern for `LIKE ... ESCAPE '\\'`: everything below the directory."""
+    return like_escape(under(p)) + "%"

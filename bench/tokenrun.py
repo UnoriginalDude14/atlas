@@ -39,6 +39,8 @@ SYSTEM = {
     "c": (
         "You are a Linux assistant. You have one tool: terminal, which runs a "
         "shell command and returns stdout+stderr. The `atlas` CLI is installed: "
+        "`atlas brief <dir>` (one-call briefing: files, docs, entry points, "
+        "layout, git, recent), "
         "`atlas find <query> --limit 5 --explain --quiet`, `atlas map <dir> "
         "--budget 250 --quiet`, `atlas peek <path>`. Prefer atlas to orient; it "
         "indexes names, structure and one-line summaries but not contents. For "
@@ -115,6 +117,9 @@ def _trap_items(text: str) -> set[str]:
 
 def grade(task: dict, answer: str) -> bool:
     a = answer.strip().strip("`").strip().rstrip("/")
+    if task["type"] == "brief":
+        low = a.lower()
+        return all(x.lower() in low for x in task["expect"])
     truth = task["truth"]
     if task["type"] == "structure":
         m = re.search(r"(\d[\d,]*)\s*(?:files?|fichiers?)", a, re.I)

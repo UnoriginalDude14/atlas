@@ -1,0 +1,34 @@
+{
+  "arm": "c",
+  "model": "mimo-v2.6-pro",
+  "at": "20261203T230253",
+  "results": [
+    {
+      "id": 1,
+      "type": "brief",
+      "calls": 3,
+      "prompt_tokens": 1809,
+      "completion_tokens": 534,
+      "ok": false,
+      "answer": "**Atlas** (`atlas-fs`) : un outil Python qui construit une **carte de filesystem \u00e0 budget de tokens**, avec permissions, destin\u00e9e aux agents LLM (via MCP). Il indexe le code, r\u00e9concilie l'index en continu (watchdog) et expose un CLI (`atlas brief/find/map/peek`) \u2014 c'est d'ailleurs l'outil que j'ai utilis\u00e9 pour te r\u00e9pondre.\n\nProjet jeune mais actif (modifs il y a 3 min : `indexer.py`, `reconcile.py`, `cli.py`), 68 fichiers, ~0.4 MB, 13 fichiers non commit\u00e9s sur `main`.\n\n**Par o\u00f9 commencer :**\n1. `README.md` \u2014 le \"quoi/pourquoi\" du projet\n2. `src/atlas/cli.py` \u2014 point d'entr\u00e9e, montre les commandes et le flux principal\n3. `src/atlas/indexer.py` + `src/atlas/reconcile.py` \u2014 le c\u0153ur m\u00e9tier (indexation + mise \u00e0 jour incr\u00e9mentale), les plus r\u00e9cemment modifi\u00e9s\n4. `pyproject.toml` \u2014 deps et config\n- Bonus : `tests/` (12 fichiers) pour voir les comportements attendus, `bench/`"
+    },
+    {
+      "id": 2,
+      "type": "brief",
+      "calls": 3,
+      "prompt_tokens": 2010,
+      "completion_tokens": 475,
+      "ok": true,
+      "answer": "**Projet Aegis** \u2014 app web Next.js (App Router) en TypeScript, avec Prisma + SQLite (`prisma/dev.db`), animations GSAP, composants 3D (three.js) et terminal xterm. UI : Tailwind/CVA. Layout typique Next.js : `src/app` (routes : `connexion`, `(dashboard)`, `api`), scripts de lancement `demarrer-aegis.sh/.cmd`, docs dans `README.md` + `CLAUDE.md`/`AGENTS.md`. Git : 41 fichiers non commit\u00e9s, derni\u00e8re activit\u00e9 il y a ~17 jours.\n\nSTACK: Next.js (App Router) + TypeScript + Tailwind, Prisma/SQLite, GSAP, three.js, xterm.js\nFICHIERS: README.md, CLAUDE.md, package.json, prisma/schema.prisma, src/app/layout.tsx, src/app/page.tsx"
+    },
+    {
+      "id": 3,
+      "type": "brief",
+      "calls": 3,
+      "prompt_tokens": 2163,
+      "completion_tokens": 479,
+      "ok": true,
+      "answer": "ARGUS est un outil de surveillance/enregistrement Linux (\u00ab enregistreur + rapport \u00bb v1.1.0, projet priv\u00e9) : une version Python/Linux (daemon `arguslib`, service, scripts `garde.cmd`/`install.sh`) et un volet C# Windows (`src/Nerv` : Sessions, Capteurs, Affichage, Stockage, Rapports). Derni\u00e8re activit\u00e9 il y a ~8h sur `reglages.py`, `stockage.py` et `ROADMAP.md` (chantier v1.2). Points d'entr\u00e9e : `linux/arguslib/principal.py` (Python) et `src/Nerv` (C#).\n\nSTACK: Python (linux/arguslib \u2014 daemon/service Linux) + C# (src/Nerv \u2014 capteurs, sessions, rapports)\nFICHIERS: README.md, ROADMAP.md (\u00e9tat + chantier v1.2), linux/arguslib/principal.py (point d'entr\u00e9e), puis"
+    }
+  ]
+}

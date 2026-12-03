@@ -110,8 +110,9 @@ def rebuild_fts(conn) -> None:
     conn.execute("DELETE FROM files_fts")
     conn.execute(
         """INSERT INTO files_fts(rowid, name, path)
-           SELECT f.id, f.name, d.path || '/' || f.name
-           FROM files f JOIN dirs d ON d.id = f.dir_id"""
+           SELECT f.id, f.name, d.path || ? || f.name
+           FROM files f JOIN dirs d ON d.id = f.dir_id""",
+        (os.sep,),
     )
 
 

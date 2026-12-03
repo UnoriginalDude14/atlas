@@ -34,7 +34,7 @@ def _load(conn, target: str | None = None):
         if row:
             root = row["path"]
     where, params = ("", ()) if root is None else (
-        " WHERE path = ? OR path LIKE ?", (root, like_prefix(root)),
+        " WHERE path = ? OR path LIKE ? ESCAPE '\\'", (root, like_prefix(root)),
     )
     rows = conn.execute(
         f"""SELECT id, parent_id, path, name, depth, file_count, total_bytes,
@@ -57,7 +57,7 @@ def _load(conn, target: str | None = None):
 
     # live aggregates: files table is the truth (watcher keeps it fresh)
     scope, scope_params = ("", ()) if root is None else (
-        " WHERE d.path = ? OR d.path LIKE ?", (root, like_prefix(root)),
+        " WHERE d.path = ? OR d.path LIKE ? ESCAPE '\\'", (root, like_prefix(root)),
     )
     for r in conn.execute(
         f"""SELECT f.dir_id, COUNT(*) AS n, COALESCE(SUM(f.size),0) AS b,

@@ -14,7 +14,7 @@ def recent(conn, root: str | None = None, since_minutes: int = 1440,
     where = "f.mtime >= ?"
     params: list = [since]
     if root:
-        where += " AND (d.path = ? OR d.path LIKE ?)"
+        where += " AND (d.path = ? OR d.path LIKE ? ESCAPE '\\')"
         params += [root, like_prefix(root)]
     rows = conn.execute(
         f"""SELECT f.name, d.path, f.size, f.mtime, f.summary

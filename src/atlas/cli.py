@@ -14,6 +14,7 @@ from . import audit as auditmod
 from . import indexer
 from . import mapgen
 from . import peek as peekmod
+from . import brief as briefmod
 from . import recent as recentmod
 from . import reconcile as reconmod
 from . import scan as scanmod
@@ -142,6 +143,15 @@ def cmd_recent(args) -> int:
     return 0
 
 
+def cmd_brief(args) -> int:
+    cfg, conn = _load(args)
+    target = Path(args.path).expanduser() if args.path else Path.cwd()
+    text = briefmod.brief(conn, target, args.budget)
+    print(text)
+    print(f"(tokens: {est(text)})")
+    return 0
+
+
 def cmd_reconcile(args) -> int:
     cfg, conn = _load(args)
     roots = [Path(args.root)] if args.root else None
@@ -158,7 +168,7 @@ def cmd_summarize(args) -> int:
     where = "f.size <= ?"
     params: list = [args.max_bytes]
     if prefix:
-        where += " AND (d.path = ? OR d.path LIKE ?)"
+        where += " AND (d.path = ? OR d.path LIKE ? ESCAPE '\\')"
         params += [prefix, like_prefix(prefix)]
     rows = conn.execute(
         f"""SELECT f.id, f.name, f.size, d.path FROM files f JOIN dirs d ON d.id = f.dir_id
@@ -333,6 +343,11 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--quiet", action="store_true")
     _config_arg(s)
     s.set_defaults(func=cmd_recent)
+
+    s = sub.add_parser("brief", help="one-call project briefing (what, where to start)")
+    s.add_argument("path", nargs="?", default="", help="project directory (default: cwd)")
+    s.add_argument("--budget", type=int, default=450)
+    s.set_defaults(func=cmd_brief)
 
     s = sub.add_parser("reconcile", help="stat-only diff with the index (no watcher)")
     s.add_argument("--root", default=None,

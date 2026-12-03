@@ -47,7 +47,7 @@ uv tool install --editable .   # `atlas` on PATH, live source
 ```bash
 uv run atlas init          # writes ~/.config/atlas/atlas.toml and the index
 uv run atlas index         # walk the roots
-uv run atlas map           # terrain view, <= 800 tokens
+uv run atlas brief .       # one call: what it is, where to start, what changed
 uv run atlas find invoice  # ranked paths + one-line summaries
 uv run atlas recent        # newest files first
 uv run atlas delta         # what changed since the cursor
@@ -68,7 +68,8 @@ systemctl --user enable --now atlas-reconcile.timer
 
 `atlas watch` exists but is **experimental**: a recursive inotify watch on a
 busy tree can loop on queue overflow (measured at 130 % CPU). Use it only on a
-small, quiet folder, with the shipped unit's caps.
+small, quiet folder, with explicit `CPUQuota`/`MemoryMax` caps and a restart
+limit (no unit is shipped: the overflow loop we measured is not solved yet).
 
 The index lives at `~/.local/share/atlas/atlas.db` on Linux,
 `%LOCALAPPDATA%\Atlas\atlas.db` on Windows,

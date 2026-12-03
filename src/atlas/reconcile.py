@@ -42,11 +42,21 @@ def reconcile(conn, cfg: dict, roots: list[Path] | None = None) -> dict:
     # whole corpus in memory (millions of rows on a big machine).
     scope, sparams = "", []
     if roots:
-        scope = " WHERE " + " OR ".join("(d.path = ? OR d.path LIKE ?)" for _ in roots)
+        scope = " WHERE " + " OR ".join(
+            "(d.path = ? OR d.path LIKE ? ESCAPE '\\')" for _ in roots
+        )
         for r in roots:
             sparams += [str(r), like_prefix(str(r))]
 
-    dir_cache = {r["path"]: r["id"] for r in conn.execute("SELECT id, path FROM dirs")}
+    # Only the roots' own dirs: ensure_dir() creates/fetches the ancestors it
+    # needs, so a scoped burst never loads 16k dirs.
+    dir_cache: dict[str, int] = {}
+    for r in roots:
+        for row in conn.execute(
+            "SELECT id, path FROM dirs WHERE path = ? OR path LIKE ? ESCAPE '\\'",
+            (str(r), like_prefix(str(r))),
+        ):
+            dir_cache[row["path"]] = row["id"]
     db: dict[str, tuple[int, int, int, int, int | None]] = {}
     for r in conn.execute(
         "SELECT f.id, f.dir_id, f.size, f.mtime, f.mtime_ns, f.name, d.path "
