@@ -14,6 +14,7 @@ from . import audit as auditmod
 from . import indexer
 from . import mapgen
 from . import peek as peekmod
+from . import recent as recentmod
 from . import reconcile as reconmod
 from . import scan as scanmod
 from . import status as statusmod
@@ -113,6 +114,30 @@ def cmd_scan(args) -> int:
 def cmd_audit(args) -> int:
     cfg, conn = _load(args)
     print(auditmod.tail(conn, args.limit))
+    return 0
+
+
+def cmd_recent(args) -> int:
+    cfg, conn = _load(args)
+    root = None
+    if args.in_path:
+        place = cfg.get("places", {}).get(args.in_path)
+        root = str(Path(place["path"]).expanduser()) if place else str(Path(args.in_path).expanduser())
+        if args.fresh and Path(root).is_dir() and Path(root).resolve() != Path.home().resolve():
+            reconmod.reconcile(conn, cfg, [Path(root)])
+    rows = recentmod.recent(conn, root, args.since, args.limit)
+    if not rows:
+        print("(nothing recent)")
+        return 0
+    home = str(Path.home())
+    for r in rows:
+        p = f"{r['path']}/{r['name']}"
+        if p.startswith(home):
+            p = "~" + p[len(home):]
+        line = f"{p}  {recentmod.human_size(r['size'])}  {recentmod.age(r['mtime'])}"
+        if r.get("summary") and not args.quiet:
+            line += f"  — {r['summary']}"
+        print(line)
     return 0
 
 
@@ -298,6 +323,15 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--limit", type=int, default=25)
     _config_arg(s)
     s.set_defaults(func=cmd_audit)
+
+    s = sub.add_parser("recent", help="newest files first (refreshes the folder)")
+    s.add_argument("--in", dest="in_path", default=None, help="folder or place name")
+    s.add_argument("--since", type=int, default=1440, help="minutes (default 1440)")
+    s.add_argument("--limit", type=int, default=10)
+    s.add_argument("--no-fresh", dest="fresh", action="store_false", default=True)
+    s.add_argument("--quiet", action="store_true")
+    _config_arg(s)
+    s.set_defaults(func=cmd_recent)
 
     s = sub.add_parser("reconcile", help="stat-only diff with the index (no watcher)")
     s.add_argument("--root", default=None,

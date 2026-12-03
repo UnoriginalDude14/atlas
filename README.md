@@ -21,7 +21,8 @@ respected on git trees, so `node_modules` never enters the index.
 **v0.1, working.** Journal, indexer, `find` (ranked, one-line summaries by
 default),
 `map` (token-budgeted, subtree counts), `delta`, `peek`, `places`, `status`,
-`scan`/`audit` (secret gate), `summarize`, `prune`, `reconcile` (burst refresh,
+`scan`/`audit` (secret gate), `summarize`, `prune`, `recent` (newest first,
+refreshes the folder), `reconcile` (burst refresh,
 systemd timer every 90 min), an optional scoped watcher, the MCP server, the
 per-turn Hermes hook. 36 tests.
 Windows has never been run: see [WINDOWS-TEST.md](WINDOWS-TEST.md).

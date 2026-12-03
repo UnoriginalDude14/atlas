@@ -468,6 +468,7 @@ project names, "divorce-final.pdf"). Treat the database as confidential.
 |---|---|---|
 | `atlas map [path] [--budget N] [--depth N]` | ≤ N tokens | terrain view |
 | `atlas find <query> [--in place] [--ext ...] [--limit 20] [--no-explain]` | ≤ 250 | ranked paths + one-line summary |
+| `atlas recent [--in place] [--since MIN] [--limit N]` | ≤ 200 | newest files first (refreshes the folder) |
 | `atlas summarize [--in PATH] [--limit N]` | — | backfill one-line summaries |
 | `atlas peek <path> [--lines 15]` | ≤ 300 | extractive summary (secret-gated) |
 | `atlas scan [--deep]` | — | secret inventory: names, then contents |
