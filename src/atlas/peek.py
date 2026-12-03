@@ -14,9 +14,19 @@ from .tokens import est
 MAX_TOKENS = 300
 
 
+def _has_symlink(p: Path) -> bool:
+    return any(q.is_symlink() for q in (p, *p.parents) if q != q.parent)
+
+
 def peek(path: str, lines: int = 15, conn=None, cfg: dict | None = None,
          tool: str = "peek") -> str:
     p = Path(path).expanduser()
+    # Never follow a symlink: the name gate sees "notes.md" while the target is
+    # ~/.ssh/id_ed25519. Refuse if the file or any parent is a link.
+    if _has_symlink(p):
+        if conn is not None:
+            audit.log(conn, tool, "refused", p, "symlink")
+        return f"(refused: {p.name} is (or is inside) a symlink — not followed)"
     rule = secrets.classify(p)
     if rule is None and conn is not None:
         try:
