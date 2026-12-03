@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import math
+import os
 import time
 from pathlib import Path
 
+from .paths import like_prefix, under
 from .tokens import est
 
 CODE_EXTS = {
@@ -25,14 +27,14 @@ def _load(conn, target: str | None = None):
     root = None
     if target:
         row = conn.execute(
-            "SELECT path FROM dirs WHERE path = ? OR ? LIKE path || '/%' "
+            "SELECT path FROM dirs WHERE path = ? OR ? LIKE path || ? "
             "ORDER BY depth DESC LIMIT 1",
-            (target, target),
+            (target, target, os.sep + "%"),
         ).fetchone()
         if row:
             root = row["path"]
     where, params = ("", ()) if root is None else (
-        " WHERE path = ? OR path LIKE ?", (root, root + "/%"),
+        " WHERE path = ? OR path LIKE ?", (root, like_prefix(root)),
     )
     rows = conn.execute(
         f"""SELECT id, parent_id, path, name, depth, file_count, total_bytes,
@@ -55,7 +57,7 @@ def _load(conn, target: str | None = None):
 
     # live aggregates: files table is the truth (watcher keeps it fresh)
     scope, scope_params = ("", ()) if root is None else (
-        " WHERE d.path = ? OR d.path LIKE ?", (root, root + "/%"),
+        " WHERE d.path = ? OR d.path LIKE ?", (root, like_prefix(root)),
     )
     for r in conn.execute(
         f"""SELECT f.dir_id, COUNT(*) AS n, COALESCE(SUM(f.size),0) AS b,
@@ -144,7 +146,7 @@ def build(conn, cfg: dict, root: str | None = None, budget: int = 800,
     if node is None:
         return f"(no indexed directory under {target})"
 
-    prefix = node["path"] + "/"
+    prefix = under(node["path"])
     n_dirs = sum(1 for d in dirs.values()
                  if d["path"] == node["path"] or d["path"].startswith(prefix))
     header = f"# {_short(node['path'])}/  ·  {node['files']:,} files  ·  {n_dirs:,} dirs"

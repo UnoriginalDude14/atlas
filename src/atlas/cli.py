@@ -19,6 +19,7 @@ from . import reconcile as reconmod
 from . import scan as scanmod
 from . import status as statusmod
 from . import summarize as summod
+from .paths import like_prefix
 from .tokens import est
 
 
@@ -158,7 +159,7 @@ def cmd_summarize(args) -> int:
     params: list = [args.max_bytes]
     if prefix:
         where += " AND (d.path = ? OR d.path LIKE ?)"
-        params += [prefix, prefix.rstrip("/") + "/%"]
+        params += [prefix, like_prefix(prefix)]
     rows = conn.execute(
         f"""SELECT f.id, f.name, f.size, d.path FROM files f JOIN dirs d ON d.id = f.dir_id
             WHERE {where} ORDER BY f.mtime DESC LIMIT ?""",

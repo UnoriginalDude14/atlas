@@ -90,9 +90,11 @@ def ensure_dir(conn, path: Path, cache: dict[str, int]) -> int:
 
 def _flush(conn, batch: list[tuple]) -> None:
     conn.executemany(
-        """INSERT INTO files(dir_id, name, ext, size, mtime) VALUES (?, ?, ?, ?, ?)
+        """INSERT INTO files(dir_id, name, ext, size, mtime, mtime_ns)
+           VALUES (?, ?, ?, ?, ?, ?)
            ON CONFLICT(dir_id, name) DO UPDATE SET
              ext = excluded.ext, size = excluded.size, mtime = excluded.mtime,
+             mtime_ns = excluded.mtime_ns,
              summary = NULL""",
         batch,
     )
@@ -161,7 +163,8 @@ def _index(conn, cfg: dict, roots: list[Path] | None = None, quiet: bool = False
                 continue
             dir_id = ensure_dir(conn, p.parent, cache)
             ext = p.suffix.lower().lstrip(".") or None
-            batch.append((dir_id, p.name, ext, st.st_size, int(st.st_mtime)))
+            batch.append((dir_id, p.name, ext, st.st_size, int(st.st_mtime),
+                          st.st_mtime_ns))
             total += 1
             if len(batch) >= 1000:
                 _flush(conn, batch)

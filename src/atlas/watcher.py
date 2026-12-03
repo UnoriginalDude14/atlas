@@ -105,8 +105,14 @@ def _really_changed(conn, p: Path) -> bool:
     row = _row(conn, p)
     if row is None:
         return True
-    cur = conn.execute("SELECT size, mtime FROM files WHERE id = ?", (row[0],)).fetchone()
-    return cur is None or cur["size"] != st.st_size or cur["mtime"] != int(st.st_mtime)
+    cur = conn.execute(
+        "SELECT size, mtime, mtime_ns FROM files WHERE id = ?", (row[0],)
+    ).fetchone()
+    if cur is None or cur["size"] != st.st_size:
+        return True
+    if cur["mtime_ns"] is not None:
+        return cur["mtime_ns"] != st.st_mtime_ns
+    return cur["mtime"] != int(st.st_mtime)
 
 
 def replay(conn, paused: dict, cache: dict) -> None:
@@ -159,11 +165,14 @@ def _upsert(conn, p: Path, cache: dict) -> None:
     st = p.stat()
     did = indexer.ensure_dir(conn, p.parent, cache)
     conn.execute(
-        """INSERT INTO files(dir_id, name, ext, size, mtime) VALUES (?, ?, ?, ?, ?)
+        """INSERT INTO files(dir_id, name, ext, size, mtime, mtime_ns)
+           VALUES (?, ?, ?, ?, ?, ?)
            ON CONFLICT(dir_id, name) DO UPDATE SET
              ext = excluded.ext, size = excluded.size, mtime = excluded.mtime,
+             mtime_ns = excluded.mtime_ns,
              summary = NULL""",
-        (did, p.name, p.suffix.lower().lstrip(".") or None, st.st_size, int(st.st_mtime)),
+        (did, p.name, p.suffix.lower().lstrip(".") or None, st.st_size,
+         int(st.st_mtime), st.st_mtime_ns),
     )
     row = conn.execute(
         "SELECT id FROM files WHERE dir_id = ? AND name = ?", (did, p.name)

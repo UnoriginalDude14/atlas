@@ -48,10 +48,27 @@ uv tool install --editable .   # `atlas` on PATH, live source
 uv run atlas init          # writes ~/.config/atlas/atlas.toml and the index
 uv run atlas index         # walk the roots
 uv run atlas map           # terrain view, <= 800 tokens
-uv run atlas find invoice  # ranked paths
+uv run atlas find invoice  # ranked paths + one-line summaries
+uv run atlas recent        # newest files first
 uv run atlas delta         # what changed since the cursor
-uv run atlas watch         # foreground watcher (systemd unit later)
+uv run atlas reconcile     # stat-only refresh (also runs on a timer)
 ```
+
+## Refresh timer (Linux)
+
+The index is refreshed by a burst, not a resident daemon: `atlas reconcile`
+takes 2-5 s and runs every 90 minutes.
+
+```bash
+mkdir -p ~/.config/systemd/user
+cp packaging/systemd/atlas-reconcile.* ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now atlas-reconcile.timer
+```
+
+`atlas watch` exists but is **experimental**: a recursive inotify watch on a
+busy tree can loop on queue overflow (measured at 130 % CPU). Use it only on a
+small, quiet folder, with the shipped unit's caps.
 
 The index lives at `~/.local/share/atlas/atlas.db` on Linux,
 `%LOCALAPPDATA%\Atlas\atlas.db` on Windows,

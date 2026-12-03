@@ -19,7 +19,8 @@ proportional to what *changed*, not what *exists*.
 Three claims define the product:
 
 1. **The map is a view, not a dump.** It is generated on request from an index,
-   under a hard token budget. Index size never enters the prompt.
+   under an estimated token budget (`len/4` heuristic, not a tokenizer). Index
+   size never enters the prompt.
 2. **Freshness is O(change).** A burst reconcile (default, every 90 min) or an
    optional kernel watcher journals changes; the agent asks
    "what changed since my last turn" and gets a delta of a few lines. Nothing
@@ -419,14 +420,14 @@ Rules:
 - `mode = "watch"` indexes and watches; `"map-only"` indexes once and refreshes
   daily; `"deny"` is implicit for `[deny].paths`.
 - The agent may **read** the manifest but may not expand roots silently.
-  `atlas allow <path>` requires an explicit user confirmation (CLI prompt or
-  harness approval).
+  Roots are edited by the user only (`atlas allow` is designed, not implemented
+  in v0.1).
 - **OneDrive / known-folder redirection** (Windows): detect the actual
   Documents/Desktop locations from `%USERPROFILE%` and `%OneDrive%`; never
   assume `~/Documents` exists.
 - **Zero-config install:** `atlas init` writes this manifest with OS-appropriate
-  defaults, starts the daemon (systemd user unit / Task Scheduler / launchd),
-  and the first agent call works with no further setup.
+  defaults. It does **not** install a daemon: the burst timer ships in
+  `packaging/systemd/` and the user enables it (90 min).
 
 ---
 
@@ -438,7 +439,8 @@ project names, "divorce-final.pdf"). Treat the database as confidential.
 - File mode `0600`, directory `0700`.
 - No network code in the daemon or CLI. No telemetry.
 - The journal stores **paths and operations only**, never contents.
-- Deny list is applied before indexing; `atlas forget <path>` purges rows,
+- Deny list is applied before indexing; `prune` removes rows that no longer
+  match the filters (`atlas forget` is designed, not implemented in v0.1),
   events, FTS entries, and summaries for that subtree.
 - **Secret gate, three layers by cost:**
   1. *Names* — `atlas scan` matches every indexed path against secret patterns
@@ -473,12 +475,10 @@ project names, "divorce-final.pdf"). Treat the database as confidential.
 | `atlas peek <path> [--lines 15]` | ≤ 300 | extractive summary (secret-gated) |
 | `atlas scan [--deep]` | — | secret inventory: names, then contents |
 | `atlas audit [--limit 25]` | — | recent reads / refused secret accesses |
-| `atlas delta [--since CURSOR] [--cap 8]` | ≤ 200 | what changed |
+| `atlas delta [--cursor CURSOR] [--cap 8]` | ≤ 200 | what changed |
 | `atlas places` | ≤ 80 | named roots |
-| `atlas read <path> [--range]` | file size | the real thing |
-| `atlas allow <path>` | — | permission prompt |
-| `atlas forget <path>` | — | purge |
-| `atlas status` | ≤ 20 | freshness, index size, daemon |
+| `atlas reconcile [--root PATH]` | — | stat-only diff, journals changes |
+| `atlas status` | ≤ 20 | freshness, index size, last event |
 
 Every command prints a footer `(tokens: N)` so the agent can self-budget.
 

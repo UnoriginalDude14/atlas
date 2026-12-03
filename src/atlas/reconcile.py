@@ -1,6 +1,6 @@
 """Stat-only reconcile: the burst that replaces the always-on watcher.
 
-Walk the configured roots, compare size+mtime with the index, apply the diff
+Walk the configured roots, compare size+mtime against the index, apply the diff
 (insert/update/delete), journal the changes as events so `delta` keeps working,
 and refresh the rollups of the directories actually touched.
 
@@ -16,17 +16,18 @@ from pathlib import Path
 
 from . import config as cfgmod
 from .indexer import ensure_dir, iter_files
+from .paths import like_prefix, under as under_path
 
 
 def reconcile(conn, cfg: dict, roots: list[Path] | None = None) -> dict:
     t0 = time.perf_counter()
     roots = [Path(r).expanduser() for r in (roots or cfgmod.roots(cfg))]
-    prefixes = [str(r).rstrip(os.sep) + os.sep for r in roots]
+    prefixes = [under_path(str(r)) for r in roots]
 
     def under(p: str) -> bool:
         return any(p == pre[:-1] or p.startswith(pre) for pre in prefixes)
 
-    seen: dict[str, tuple[int, int]] = {}
+    seen: dict[str, tuple[int, int, int]] = {}
     for root in roots:
         for p in iter_files(root, cfg):
             try:
@@ -35,19 +36,44 @@ def reconcile(conn, cfg: dict, roots: list[Path] | None = None) -> dict:
                 continue
             if not stat.S_ISREG(st.st_mode):
                 continue
-            seen[str(p)] = (st.st_size, int(st.st_mtime))
+            seen[str(p)] = (st.st_size, int(st.st_mtime), st.st_mtime_ns)
+
+    # Only load rows inside the walked roots: a scoped burst must not hold the
+    # whole corpus in memory (millions of rows on a big machine).
+    scope, sparams = "", []
+    if roots:
+        scope = " WHERE " + " OR ".join("(d.path = ? OR d.path LIKE ?)" for _ in roots)
+        for r in roots:
+            sparams += [str(r), like_prefix(str(r))]
 
     dir_cache = {r["path"]: r["id"] for r in conn.execute("SELECT id, path FROM dirs")}
-    db: dict[str, tuple[int, int, int, int]] = {}
+    db: dict[str, tuple[int, int, int, int, int | None]] = {}
     for r in conn.execute(
-        "SELECT f.id, f.dir_id, f.size, f.mtime, f.name, d.path "
-        "FROM files f JOIN dirs d ON d.id = f.dir_id"
+        "SELECT f.id, f.dir_id, f.size, f.mtime, f.mtime_ns, f.name, d.path "
+        "FROM files f JOIN dirs d ON d.id = f.dir_id" + scope,
+        sparams,
     ):
-        db[os.path.join(r["path"], r["name"])] = (r["id"], r["dir_id"], r["size"], r["mtime"])
+        db[os.path.join(r["path"], r["name"])] = (
+            r["id"], r["dir_id"], r["size"], r["mtime"], r["mtime_ns"],
+        )
 
     added = [p for p in seen if p not in db]
-    changed = [p for p, (s, m) in seen.items()
-               if p in db and (db[p][2] != s or db[p][3] != m)]
+    changed: list[str] = []
+    backfill: list[tuple[int, int]] = []  # rows indexed before mtime_ns existed
+    for p, (size, mtime, ns) in seen.items():
+        row = db.get(p)
+        if row is None:
+            continue
+        _, _, cur_size, cur_mtime, cur_ns = row
+        if cur_size != size:
+            changed.append(p)
+        elif cur_ns is not None:
+            if cur_ns != ns:
+                changed.append(p)
+        elif cur_mtime != mtime:
+            changed.append(p)
+        else:
+            backfill.append((ns, row[0]))
     deleted = [p for p in db if p not in seen and under(p)]
 
     now = int(time.time())
@@ -58,11 +84,11 @@ def reconcile(conn, cfg: dict, roots: list[Path] | None = None) -> dict:
         f = Path(p)
         did = ensure_dir(conn, f.parent, dir_cache)
         ext = f.suffix.lower().lstrip(".") or None
-        size, mtime = seen[p]
+        size, mtime, ns = seen[p]
         row = conn.execute(
-            "INSERT INTO files(dir_id, name, ext, size, mtime) VALUES (?, ?, ?, ?, ?) "
-            "RETURNING id",
-            (did, f.name, ext, size, mtime),
+            "INSERT INTO files(dir_id, name, ext, size, mtime, mtime_ns) "
+            "VALUES (?, ?, ?, ?, ?, ?) RETURNING id",
+            (did, f.name, ext, size, mtime, ns),
         ).fetchone()
         conn.execute(
             "INSERT INTO files_fts(rowid, name, path) VALUES (?, ?, ?)",
@@ -72,22 +98,25 @@ def reconcile(conn, cfg: dict, roots: list[Path] | None = None) -> dict:
         touched.add(did)
 
     for p in changed:
-        fid, did, _, _ = db[p]
-        size, mtime = seen[p]
+        fid, did, _, _, _ = db[p]
+        size, mtime, ns = seen[p]
         conn.execute(
-            "UPDATE files SET size = ?, mtime = ?, summary = NULL WHERE id = ?",
-            (size, mtime, fid),
+            "UPDATE files SET size = ?, mtime = ?, mtime_ns = ?, summary = NULL "
+            "WHERE id = ?",
+            (size, mtime, ns, fid),
         )
         events.append((now, "fs", "write", p, size, mtime))
         touched.add(did)
 
     for p in deleted:
-        fid, did, _, _ = db[p]
+        fid, did, _, _, _ = db[p]
         conn.execute("DELETE FROM files_fts WHERE rowid = ?", (fid,))
         conn.execute("DELETE FROM files WHERE id = ?", (fid,))
         events.append((now, "fs", "delete", p, None, None))
         touched.add(did)
 
+    if backfill:
+        conn.executemany("UPDATE files SET mtime_ns = ? WHERE id = ?", backfill)
     if events:
         conn.executemany(
             "INSERT INTO events(ts, source, op, path, size, mtime) VALUES (?, ?, ?, ?, ?, ?)",

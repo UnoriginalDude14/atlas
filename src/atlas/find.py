@@ -7,6 +7,7 @@ import sqlite3
 from pathlib import Path
 
 from . import secrets
+from .paths import under
 from .tokens import est
 
 
@@ -56,7 +57,8 @@ def find(conn, query: str, limit: int = 20, in_path: str | None = None,
             sens = set()
     out = []
     for r in rows:
-        if prefix and not str(r["path"]).startswith(prefix):
+        if prefix and not (str(r["path"]) == prefix
+                           or str(r["path"]).startswith(under(prefix))):
             continue
         if want_ext and not r["name"].lower().endswith("." + want_ext):
             continue

@@ -22,21 +22,26 @@ def schema_text() -> str:
     return pkg_files("atlas").joinpath("schema.sql").read_text()
 
 
+def _migrate(conn) -> None:
+    """Additive migrations for databases created before the column existed."""
+    cols = {r["name"] for r in conn.execute("PRAGMA table_info(files)")}
+    if "mtime_ns" not in cols:
+        conn.execute("ALTER TABLE files ADD COLUMN mtime_ns INTEGER")
+        conn.commit()
+
+
 def init(path: Path | str) -> sqlite3.Connection:
     conn = connect(path)
     conn.executescript(schema_text())
+    _migrate(conn)
     conn.commit()
     return conn
 
 
 def ensure(path: Path | str) -> sqlite3.Connection:
     p = Path(path)
-    fresh = not p.exists()
     conn = connect(p)
-    if fresh:
-        conn.executescript(schema_text())
-        conn.commit()
-    else:
-        conn.executescript(schema_text())  # CREATE IF NOT EXISTS is idempotent
-        conn.commit()
+    conn.executescript(schema_text())  # CREATE IF NOT EXISTS is idempotent
+    _migrate(conn)
+    conn.commit()
     return conn

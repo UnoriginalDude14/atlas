@@ -6,6 +6,8 @@ import time
 from pathlib import Path
 
 
+from .paths import like_prefix
+
 def recent(conn, root: str | None = None, since_minutes: int = 1440,
            limit: int = 10) -> list[dict]:
     since = int(time.time()) - max(0, since_minutes) * 60
@@ -13,7 +15,7 @@ def recent(conn, root: str | None = None, since_minutes: int = 1440,
     params: list = [since]
     if root:
         where += " AND (d.path = ? OR d.path LIKE ?)"
-        params += [root, root.rstrip("/") + "/%"]
+        params += [root, like_prefix(root)]
     rows = conn.execute(
         f"""SELECT f.name, d.path, f.size, f.mtime, f.summary
             FROM files f JOIN dirs d ON d.id = f.dir_id

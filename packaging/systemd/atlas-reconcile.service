@@ -1,0 +1,10 @@
+[Unit]
+Description=Atlas index reconcile (burst, no daemon)
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/atlas reconcile --quiet
+Nice=10
+IOSchedulingClass=idle
+CPUQuota=50%
+MemoryMax=300M

@@ -41,6 +41,20 @@ def test_reconcile_add_change_delete(tmp_path):
     assert any(x["name"] == "a.txt" for x in findmod.find(conn, "a.txt"))
 
 
+def test_reconcile_detects_same_size_same_second(tmp_path):
+    conn = init(tmp_path / "a.db")
+    root = tmp_path / "tree"
+    root.mkdir()
+    f = root / "a.txt"
+    f.write_text("AAAA")
+    rmod.reconcile(conn, CFG, [root])
+    st = f.stat()
+    f.write_text("BBBB")  # same size
+    os.utime(f, ns=(st.st_atime_ns, st.st_mtime_ns + 1))  # same second
+    r = rmod.reconcile(conn, CFG, [root])
+    assert r["changed"] == 1
+
+
 def test_reconcile_scoped_never_deletes_outside(tmp_path):
     conn = init(tmp_path / "store.db")
     tree = tmp_path / "tree"
