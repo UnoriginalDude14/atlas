@@ -20,7 +20,8 @@ Three claims define the product:
 
 1. **The map is a view, not a dump.** It is generated on request from an index,
    under a hard token budget. Index size never enters the prompt.
-2. **Freshness is O(change).** A kernel watcher journals events; the agent asks
+2. **Freshness is O(change).** A burst reconcile (default, every 90 min) or an
+   optional kernel watcher journals changes; the agent asks
    "what changed since my last turn" and gets a delta of a few lines. Nothing
    changed → zero tokens.
 3. **Defaults do the work.** On a real laptop, 1,071,758 files collapse to
@@ -68,11 +69,19 @@ That is the gap.
 
 Components:
 
-- **`atlasd`** — watcher daemon. One process, per-user. Watches roots from the
-  manifest, filters and debounces events, writes the journal. Exits when idle
-  only if started in one-shot mode.
+- **`atlas reconcile`** — burst refresher (default). No resident process: walk
+  the roots, stat only, diff size+mtime against the index, journal
+  create/write/delete, refresh the touched rollups. Measured on the reference
+  laptop: **2.1 s for `~/cally`, 5.2 s for the whole home** (8.8 s CPU under the
+  service's 50 % quota, 70 MB peak), scheduled every 90 min by
+  `atlas-reconcile.timer` — **0.16 % of one core on average**.
+- **`atlas watch`** — optional live watcher for a scoped folder. A recursive
+  watch on a busy tree can enter an inotify-overflow loop: measured at **130 %
+  CPU over 22 h with 12 events journaled**, which is why it is no longer the
+  default. The unit is capped (`StartLimitBurst=3`, `CPUQuota=25 %`,
+  `MemoryMax=256M`); enable it only for live delta on a small tree.
 - **`atlas`** — CLI. Talks to the index directly (no daemon required for
-  queries); starts the daemon on demand.
+  queries).
 - **`atlas-mcp`** — MCP server exposing the same five tools to any agent.
 - **Storage** — one SQLite database in the OS app-data directory:
   Linux `~/.local/share/atlas/atlas.db`, Windows `%LOCALAPPDATA%\Atlas\atlas.db`,

@@ -21,9 +21,9 @@ respected on git trees, so `node_modules` never enters the index.
 **v0.1, working.** Journal, indexer, `find` (ranked, one-line summaries by
 default),
 `map` (token-budgeted, subtree counts), `delta`, `peek`, `places`, `status`,
-`scan`/`audit` (secret gate), `summarize`, `prune`, the watchdog daemon (scoped
-to places + `~/cally`, pauses during `index`), the MCP server, the per-turn
-Hermes hook and a systemd user unit are implemented and tested (34 tests).
+`scan`/`audit` (secret gate), `summarize`, `prune`, `reconcile` (burst refresh,
+systemd timer every 90 min), an optional scoped watcher, the MCP server, the
+per-turn Hermes hook. 36 tests.
 Windows has never been run: see [WINDOWS-TEST.md](WINDOWS-TEST.md).
 Next: Windows watcher, `atlas grep`, cold re-run.
 

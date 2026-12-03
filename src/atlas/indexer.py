@@ -34,6 +34,7 @@ def _git_files(dirpath: Path) -> list[str] | None:
 
 def iter_files(root: Path, cfg: dict) -> Iterable[Path]:
     root = Path(root)
+    excluded, denied = cfgmod.filters(cfg)
     for dirpath, dirnames, filenames in os.walk(root, topdown=True, followlinks=False):
         dp = Path(dirpath)
         if ".git" in dirnames or (dp / ".git").exists():
@@ -51,7 +52,7 @@ def iter_files(root: Path, cfg: dict) -> Iterable[Path]:
             p = dp / d
             if p.is_symlink():
                 continue
-            if cfgmod.is_denied(cfg, p) or cfgmod.is_excluded(cfg, p):
+            if denied(p) or excluded(p):
                 continue
             keep.append(d)
         dirnames[:] = keep
@@ -59,7 +60,7 @@ def iter_files(root: Path, cfg: dict) -> Iterable[Path]:
             p = dp / f
             if p.is_symlink():
                 continue
-            if cfgmod.is_denied(cfg, p) or cfgmod.is_excluded(cfg, p):
+            if denied(p) or excluded(p):
                 continue
             yield p
 

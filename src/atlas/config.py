@@ -179,6 +179,35 @@ def is_denied(cfg: dict, path: Path | str) -> bool:
     return False
 
 
+def filters(cfg: dict):
+    """Cheap leaf-only exclusion checks, safe for os.walk.
+
+    Parents are pruned before descending, so a file's ancestors were already
+    accepted; checking the whole chain again per file multiplies the cost by the
+    depth (~8x on a real tree)."""
+    dirs = {_norm(d) for d in cfg.get("exclude", {}).get("dirs", [])}
+    globs = [_norm(g) for g in cfg.get("exclude", {}).get("globs", [])]
+    name_globs = [g for g in globs if "/" not in g]
+    path_globs = [g for g in globs if "/" in g]
+    deny = [_norm(p) for p in cfg.get("deny", {}).get("paths", [])]
+
+    def excluded(path: Path | str) -> bool:
+        p = Path(path)
+        n = _norm(p.name)
+        if n in dirs:
+            return True
+        if any(fnmatch.fnmatch(n, g) for g in name_globs):
+            return True
+        full = _norm(str(p))
+        return any(fnmatch.fnmatch(full, g) for g in path_globs)
+
+    def denied(path: Path | str) -> bool:
+        full = _norm(str(path))
+        return any(full == d or full.startswith(d + os.sep) for d in deny)
+
+    return excluded, denied
+
+
 def is_excluded(cfg: dict, path: Path | str) -> bool:
     p = Path(path)
     dirs = {_norm(d) for d in cfg.get("exclude", {}).get("dirs", [])}

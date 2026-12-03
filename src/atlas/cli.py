@@ -14,6 +14,7 @@ from . import audit as auditmod
 from . import indexer
 from . import mapgen
 from . import peek as peekmod
+from . import reconcile as reconmod
 from . import scan as scanmod
 from . import status as statusmod
 from . import summarize as summod
@@ -112,6 +113,16 @@ def cmd_scan(args) -> int:
 def cmd_audit(args) -> int:
     cfg, conn = _load(args)
     print(auditmod.tail(conn, args.limit))
+    return 0
+
+
+def cmd_reconcile(args) -> int:
+    cfg, conn = _load(args)
+    roots = [Path(args.root)] if args.root else None
+    r = reconmod.reconcile(conn, cfg, roots)
+    if not args.quiet:
+        print(f"reconciled: +{r['added']} ~{r['changed']} -{r['deleted']} "
+              f"({r['walked']:,} files, {r['seconds']}s)")
     return 0
 
 
@@ -287,6 +298,13 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--limit", type=int, default=25)
     _config_arg(s)
     s.set_defaults(func=cmd_audit)
+
+    s = sub.add_parser("reconcile", help="stat-only diff with the index (no watcher)")
+    s.add_argument("--root", default=None,
+                   help="limit to a subtree (never deletes outside it)")
+    s.add_argument("--quiet", action="store_true")
+    _config_arg(s)
+    s.set_defaults(func=cmd_reconcile)
 
     s = sub.add_parser("summarize", help="fill one-line summaries (reads text heads)")
     s.add_argument("--in", dest="in_path", default=None)
