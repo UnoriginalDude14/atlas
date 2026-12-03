@@ -1,0 +1,106 @@
+{
+  "arm": "a",
+  "model": "mimo-v2.6-pro",
+  "at": "20261203T142454",
+  "results": [
+    {
+      "id": 1,
+      "type": "structure",
+      "calls": 2,
+      "prompt_tokens": 538,
+      "completion_tokens": 150,
+      "ok": true,
+      "answer": "13 files"
+    },
+    {
+      "id": 2,
+      "type": "locate",
+      "calls": 4,
+      "prompt_tokens": 1139,
+      "completion_tokens": 205,
+      "ok": true,
+      "answer": "`/home/unoriginaldude14/cally/Ai/agent/skills/humanizer-veille/conorbronsdon-avoid-ai-writing/scripts/fp-compare.test.js`"
+    },
+    {
+      "id": 3,
+      "type": "content",
+      "calls": 6,
+      "prompt_tokens": 17020,
+      "completion_tokens": 846,
+      "ok": false,
+      "answer": ""
+    },
+    {
+      "id": 4,
+      "type": "locate",
+      "calls": 3,
+      "prompt_tokens": 805,
+      "completion_tokens": 198,
+      "ok": true,
+      "answer": "/home/unoriginaldude14/cally/Ai/agent/skills/cybersec/pentest-ai/tests/test_web_agent_scope_filter.py"
+    },
+    {
+      "id": 5,
+      "type": "structure",
+      "calls": 2,
+      "prompt_tokens": 1064,
+      "completion_tokens": 198,
+      "ok": false,
+      "answer": "The directory /home/unoriginaldude14/cally/Ai/projet/MyRatings/images contains **10** files (all images, no subdirectories or build artifacts present)."
+    },
+    {
+      "id": 6,
+      "type": "structure",
+      "calls": 2,
+      "prompt_tokens": 3536,
+      "completion_tokens": 198,
+      "ok": true,
+      "answer": "35 files"
+    },
+    {
+      "id": 7,
+      "type": "locate",
+      "calls": 6,
+      "prompt_tokens": 2640,
+      "completion_tokens": 484,
+      "ok": true,
+      "answer": "/home/unoriginaldude14/cally/Ai/ecole/Efrei/tp3-gophish/templates/webhooks.html"
+    },
+    {
+      "id": 8,
+      "type": "structure",
+      "calls": 3,
+      "prompt_tokens": 1642,
+      "completion_tokens": 418,
+      "ok": false,
+      "answer": "The directory contains **21 files** (excluding dependencies like `node_modules`/`.git` and build artifacts such as `__pycache__`/`*.pyc`): 14 Python scripts, 3 `.txt` word lists, 2 Markdown docs, 1 HT"
+    },
+    {
+      "id": 10,
+      "type": "content",
+      "calls": 6,
+      "prompt_tokens": 9338,
+      "completion_tokens": 531,
+      "ok": false,
+      "answer": ""
+    },
+    {
+      "id": 11,
+      "type": "trap",
+      "calls": 2,
+      "prompt_tokens": 1430,
+      "completion_tokens": 114,
+      "ok": true,
+      "answer": "data, prisma, scripts, src"
+    },
+    {
+      "id": 12,
+      "type": "trap",
+      "calls": 4,
+      "prompt_tokens": 10876,
+      "completion_tokens": 432,
+      "ok": false,
+      "answer": "Top-level folders belonging to the project (excluding dependencies and build artifacts):\n\n- `assets` \u2014 game resources (fonts, icones, sfx, sons, sprites, vfx)\n- `clip farm` \u2014 captured/vitrine clips\n- "
+    }
+  ]
+}

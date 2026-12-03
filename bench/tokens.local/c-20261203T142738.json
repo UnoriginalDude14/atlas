@@ -1,0 +1,106 @@
+{
+  "arm": "c",
+  "model": "mimo-v2.6-pro",
+  "at": "20261203T142738",
+  "results": [
+    {
+      "id": 1,
+      "type": "structure",
+      "calls": 2,
+      "prompt_tokens": 651,
+      "completion_tokens": 121,
+      "ok": true,
+      "answer": "13 files"
+    },
+    {
+      "id": 2,
+      "type": "locate",
+      "calls": 3,
+      "prompt_tokens": 913,
+      "completion_tokens": 194,
+      "ok": true,
+      "answer": "/home/unoriginaldude14/cally/Ai/agent/skills/humanizer-veille/conorbronsdon-avoid-ai-writing/scripts/fp-compare.test.js"
+    },
+    {
+      "id": 3,
+      "type": "content",
+      "calls": 6,
+      "prompt_tokens": 9684,
+      "completion_tokens": 474,
+      "ok": false,
+      "answer": ""
+    },
+    {
+      "id": 4,
+      "type": "locate",
+      "calls": 3,
+      "prompt_tokens": 909,
+      "completion_tokens": 149,
+      "ok": true,
+      "answer": "/home/unoriginaldude14/cally/Ai/agent/skills/cybersec/pentest-ai/tests/test_web_agent_scope_filter.py"
+    },
+    {
+      "id": 5,
+      "type": "structure",
+      "calls": 2,
+      "prompt_tokens": 657,
+      "completion_tokens": 132,
+      "ok": true,
+      "answer": "10 files (excluding dependencies and build artifacts)."
+    },
+    {
+      "id": 6,
+      "type": "structure",
+      "calls": 2,
+      "prompt_tokens": 707,
+      "completion_tokens": 213,
+      "ok": true,
+      "answer": "35 files"
+    },
+    {
+      "id": 7,
+      "type": "locate",
+      "calls": 3,
+      "prompt_tokens": 904,
+      "completion_tokens": 190,
+      "ok": true,
+      "answer": "/home/unoriginaldude14/cally/Ai/ecole/Efrei/tp3-gophish/templates/webhooks.html"
+    },
+    {
+      "id": 8,
+      "type": "structure",
+      "calls": 3,
+      "prompt_tokens": 1581,
+      "completion_tokens": 518,
+      "ok": false,
+      "answer": "**21 files** (excluding dependencies and build artifacts \u2014 none present anyway). The directory contains 21 files across 4 directories: 14 at root, 5 in `game/`, 1 in `ui/`, and 1 aborted file in `arch"
+    },
+    {
+      "id": 10,
+      "type": "content",
+      "calls": 5,
+      "prompt_tokens": 3831,
+      "completion_tokens": 455,
+      "ok": true,
+      "answer": "/home/unoriginaldude14/cally/Ai/ecole/datacity/livrables/J7_Inventaire_Corrections/LISEZ-MOI.txt"
+    },
+    {
+      "id": 11,
+      "type": "trap",
+      "calls": 2,
+      "prompt_tokens": 1549,
+      "completion_tokens": 80,
+      "ok": true,
+      "answer": "data, prisma, scripts, src"
+    },
+    {
+      "id": 12,
+      "type": "trap",
+      "calls": 3,
+      "prompt_tokens": 7281,
+      "completion_tokens": 272,
+      "ok": false,
+      "answer": "Top-level folders of BallFight that belong to the project (excluding dependencies/build artifacts like `.venv`, `__pycache__`, `.ruff_cache`, and `.git`):\n\n- `assets`\n- `clip farm`\n- `docs`\n- `persos`"
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "arm": "a",
+  "model": "mimo-v2.6-pro",
+  "at": "20261203T144006",
+  "results": [
+    {
+      "id": 3,
+      "type": "content",
+      "calls": 6,
+      "prompt_tokens": 4775,
+      "completion_tokens": 811,
+      "ok": false,
+      "answer": ""
+    },
+    {
+      "id": 10,
+      "type": "content",
+      "calls": 3,
+      "prompt_tokens": 918,
+      "completion_tokens": 176,
+      "ok": true,
+      "answer": "/home/unoriginaldude14/cally/Ai/ecole/datacity/livrables/J7_Inventaire_Corrections/LISEZ-MOI.txt"
+    }
+  ]
+}

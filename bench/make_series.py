@@ -104,9 +104,18 @@ def main() -> None:
         })
     for s in content:
         d, n = by_sum[s][0]
+        # The summary is stripped of Markdown markers, so it is NOT the literal
+        # first line. Read the file: the prompt must quote text that exists.
+        try:
+            raw = (Path(d) / n).read_bytes()[:600].decode("utf-8", "ignore")
+            line = next((x.strip() for x in raw.splitlines() if x.strip()), "")
+        except OSError:
+            line = ""
+        if not line:
+            continue
         tasks.append({
             "type": "content",
-            "prompt": f"A file under {HOME} has a first line starting with: {s!r}. "
+            "prompt": f"A file under {HOME} has a first line starting with: {line!r}. "
                       "Give its absolute path. Reply with the path only.",
             "truth": str(Path(d) / n),
         })

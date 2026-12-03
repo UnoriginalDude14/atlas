@@ -1,0 +1,106 @@
+{
+  "arm": "c",
+  "model": "mimo-v2.6-pro",
+  "at": "20261203T143821",
+  "results": [
+    {
+      "id": 1,
+      "type": "structure",
+      "calls": 2,
+      "prompt_tokens": 680,
+      "completion_tokens": 134,
+      "ok": true,
+      "answer": "13 files"
+    },
+    {
+      "id": 2,
+      "type": "locate",
+      "calls": 3,
+      "prompt_tokens": 954,
+      "completion_tokens": 189,
+      "ok": true,
+      "answer": "/home/unoriginaldude14/cally/Ai/agent/skills/humanizer-veille/conorbronsdon-avoid-ai-writing/scripts/fp-compare.test.js"
+    },
+    {
+      "id": 3,
+      "type": "content",
+      "calls": 6,
+      "prompt_tokens": 6011,
+      "completion_tokens": 600,
+      "ok": false,
+      "answer": ""
+    },
+    {
+      "id": 4,
+      "type": "locate",
+      "calls": 3,
+      "prompt_tokens": 1001,
+      "completion_tokens": 184,
+      "ok": true,
+      "answer": "/home/unoriginaldude14/cally/Ai/agent/skills/cybersec/pentest-ai/tests/test_web_agent_scope_filter.py"
+    },
+    {
+      "id": 5,
+      "type": "structure",
+      "calls": 2,
+      "prompt_tokens": 1182,
+      "completion_tokens": 162,
+      "ok": true,
+      "answer": "10 files."
+    },
+    {
+      "id": 6,
+      "type": "structure",
+      "calls": 2,
+      "prompt_tokens": 675,
+      "completion_tokens": 146,
+      "ok": true,
+      "answer": "35 files (excluding dependencies/build artifacts)."
+    },
+    {
+      "id": 7,
+      "type": "locate",
+      "calls": 3,
+      "prompt_tokens": 934,
+      "completion_tokens": 145,
+      "ok": true,
+      "answer": "/home/unoriginaldude14/cally/Ai/ecole/Efrei/tp3-gophish/templates/webhooks.html"
+    },
+    {
+      "id": 8,
+      "type": "structure",
+      "calls": 2,
+      "prompt_tokens": 1619,
+      "completion_tokens": 247,
+      "ok": true,
+      "answer": "21 files (no node_modules/dist/build artifacts present)."
+    },
+    {
+      "id": 10,
+      "type": "content",
+      "calls": 6,
+      "prompt_tokens": 4996,
+      "completion_tokens": 579,
+      "ok": false,
+      "answer": ""
+    },
+    {
+      "id": 11,
+      "type": "trap",
+      "calls": 2,
+      "prompt_tokens": 614,
+      "completion_tokens": 90,
+      "ok": false,
+      "answer": "data, prisma, scripts, src (excluding node_modules)"
+    },
+    {
+      "id": 12,
+      "type": "trap",
+      "calls": 3,
+      "prompt_tokens": 7387,
+      "completion_tokens": 226,
+      "ok": true,
+      "answer": "Top-level project folders in BallFight (excluding `.venv`, `__pycache__`, `.ruff_cache`, `.git`):\n\n- `assets`\n- `clip farm`\n- `docs`\n- `persos`\n- `tests_archives`\n- `tournoi`"
+    }
+  ]
+}
