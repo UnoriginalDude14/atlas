@@ -514,14 +514,18 @@ rule "call `find`/`map` before `read`; never `find` the whole disk".
 
 | Metric | Target |
 |---|---|
-| input tokens per task vs. A | **−40% or better** |
-| accuracy vs. A | **≥ 95% of A's, never worse by >2 pts** |
+| input tokens per task vs. A | **−40 % — not met.** Blind 3-seed series (30 tasks): **+10,8 %** (C costs more), accuracy equal 26/30. The earlier −45,9 % came from a biased series (tasks selected where Atlas was already exact); see §10.4 |
+| accuracy vs. A | **≥ 95% of A's, never worse by >2 pts** — met in aggregate (26/30 vs 26/30), but 8/10 vs 8/10 on two seeds |
 | `find` p50 latency @ 300k | **≤ 150 ms** |
 | `delta` p50 latency | **≤ 30 ms** |
 | map p50 | **≤ 50 ms** |
-| daemon idle CPU | **≤ 2%** |
-| daemon RSS @ 300k | **≤ 200 MB** |
-| freshness | event → delta **≤ 2 s** |
+| reconcile CPU per burst | **≤ 10 s CPU** (measured: 8,8 s on 71k files) |
+| reconcile RSS | **≤ 300 MB** (measured: 70 MB) |
+| freshness | stat-diff every **90 min**, or on demand (`atlas reconcile`) |
+
+The v0.1 honest claim is **structure, bounded freshness, and a secret gate** — not
+token savings. Do not market a token reduction until a blind, multi-seed series
+shows one.
 
 If the token reduction is real but accuracy drops, the ranking weights are wrong
 — tune, do not ship.

@@ -2,12 +2,12 @@
 
 A **token-budgeted, permissioned map of your filesystem** for LLM agents.
 
-An agent burns tokens rediscovering a disk it could know. Atlas watches your home
+An agent burns tokens rediscovering a disk it could know. Atlas indexes your home
 directory, keeps a local SQLite index, and answers five cheap questions:
 
 | Command | What it returns |
 |---|---|
-| `atlas map` | a terrain view under a hard token budget (default 800) |
+| `atlas map` | a terrain view under an estimated token budget (default 800) |
 | `atlas find` | ranked paths, never file contents |
 | `atlas delta` | what changed since your last turn (O(change), not O(files)) |
 | `atlas peek` | an extractive summary before you open the file |
@@ -98,11 +98,12 @@ claude mcp add atlas -- atlas mcp
 ## Design in one paragraph
 
 The map is a **view**, not a dump: it is generated on demand from the index under
-a token budget, and the agent pulls it only when it needs to. Freshness is
-**O(change)**: a watcher journals events, and each agent keeps a cursor, so "what
-changed since my last turn" costs a few lines — or nothing. The defaults do the
-heavy lifting: on the reference laptop, 1,071,758 files collapse to ~301,664
-indexed files after standard exclusions. Git repositories are indexed through
+an estimated token budget (`len/4`), and the agent pulls it only when it needs
+to. Freshness is a **stat-diff burst** (90 min by default, or `atlas reconcile`):
+events are journaled, each agent keeps a cursor, so "what changed since my last
+turn" costs a few lines — or nothing. The defaults do the heavy lifting: the
+standard exclusions keep dependency trees and build output out of the index
+(71,398 files on the development laptop). Git repositories are indexed through
 `git ls-files --exclude-standard`, so the repo's own ignore rules do the work.
 
 ## Non-goals
