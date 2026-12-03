@@ -95,7 +95,13 @@ def _flush(conn, batch: list[tuple]) -> None:
            ON CONFLICT(dir_id, name) DO UPDATE SET
              ext = excluded.ext, size = excluded.size, mtime = excluded.mtime,
              mtime_ns = excluded.mtime_ns,
-             summary = NULL""",
+             -- keep the summary when the content did not change; a re-index
+             -- must not wipe 6k summaries just because it touched every row.
+             summary = CASE WHEN files.size = excluded.size AND (
+                 (files.mtime_ns IS NOT NULL AND excluded.mtime_ns IS NOT NULL
+                  AND files.mtime_ns = excluded.mtime_ns)
+                 OR (files.mtime_ns IS NULL AND files.mtime = excluded.mtime)
+               ) THEN files.summary ELSE NULL END""",
         batch,
     )
 

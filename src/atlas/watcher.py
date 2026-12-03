@@ -170,7 +170,11 @@ def _upsert(conn, p: Path, cache: dict) -> None:
            ON CONFLICT(dir_id, name) DO UPDATE SET
              ext = excluded.ext, size = excluded.size, mtime = excluded.mtime,
              mtime_ns = excluded.mtime_ns,
-             summary = NULL""",
+             summary = CASE WHEN files.size = excluded.size AND (
+                 (files.mtime_ns IS NOT NULL AND excluded.mtime_ns IS NOT NULL
+                  AND files.mtime_ns = excluded.mtime_ns)
+                 OR (files.mtime_ns IS NULL AND files.mtime = excluded.mtime)
+               ) THEN files.summary ELSE NULL END""",
         (did, p.name, p.suffix.lower().lstrip(".") or None, st.st_size,
          int(st.st_mtime), st.st_mtime_ns),
     )

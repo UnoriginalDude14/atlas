@@ -26,7 +26,7 @@ OUT = Path(__file__).resolve().parent / "tokens.local"
 ENV = Path.home() / ".hermes/.env"
 FORBIDDEN = re.compile(
     r"\b(rm|sudo|ssh|scp|curl|wget|cat|less|more|nano|vim|mv|cp|chmod|chown)\b"
-    r"|atlas-series-2026|tasks\.local|>\s*/|>>"
+    r"|atlas-series|atlas-blind|tasks\.local|>\s*/|>>"
 )
 
 SYSTEM = {
@@ -134,12 +134,13 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--arm", choices=["a", "c"], required=True)
     ap.add_argument("--model", default="mimo-v2.6-pro")
+    ap.add_argument("--series", default=str(SERIES))
     ap.add_argument("--tasks", default="")
     ap.add_argument("--max-iters", type=int, default=6)
     args = ap.parse_args()
 
     key, base = load_env()
-    series = json.loads(SERIES.read_text())["tasks"]
+    series = json.loads(Path(args.series).read_text())["tasks"]
     wanted = {int(x) for x in args.tasks.split(",") if x.strip()} if args.tasks else None
     tasks = [t for t in series if not t.get("void") and (wanted is None or t["id"] in wanted)]
 

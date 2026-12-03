@@ -6,6 +6,7 @@ Nothing here is chosen because an earlier conversation knew the answer.
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import random
@@ -39,6 +40,13 @@ def atlas_count(conn, root: Path) -> int:
 
 
 def main() -> None:
+    global OUT
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--seed", type=int, default=20261202)
+    ap.add_argument("--out", default=str(OUT))
+    args = ap.parse_args()
+    RNG.seed(args.seed)
+    OUT = Path(args.out)
     conn = sqlite3.connect(DB)
     conn.row_factory = sqlite3.Row
     base = HOME / "cally/Ai/projet"
@@ -50,10 +58,9 @@ def main() -> None:
     cand = sorted({r["path"] for r in dirs
                    if not any(p in EX for p in Path(r["path"]).parts)
                    and len(Path(r["path"]).parts) - len(base.parts) <= 3})
-    # keep only dirs where the explicit rule and Atlas agree: the question must
-    # have one unambiguous answer for both arms.
-    cand = [p for p in cand if truth_count(Path(p)) == atlas_count(conn, Path(p))
-            and truth_count(Path(p)) >= 5]
+    # Blind selection: no Atlas-agreement filter. The truth is the explicit
+    # exclusion rule, even when Atlas' own count differs (it also hides secrets).
+    cand = [p for p in cand if truth_count(Path(p)) >= 5]
     structure = RNG.sample(cand, 4)
 
     rows = conn.execute(
