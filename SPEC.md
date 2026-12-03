@@ -469,6 +469,7 @@ project names, "divorce-final.pdf"). Treat the database as confidential.
 | Command | Cost | Purpose |
 |---|---|---|
 | `atlas map [path] [--budget N] [--depth N]` | ≤ N tokens | terrain view |
+| `atlas brief [path]` | ≤ 450 | project briefing: docs, entries, layout, langs, git, recent |
 | `atlas find <query> [--in place] [--ext ...] [--limit 20] [--no-explain]` | ≤ 250 | ranked paths + one-line summary |
 | `atlas recent [--in place] [--since MIN] [--limit N]` | ≤ 200 | newest files first (refreshes the folder) |
 | `atlas summarize [--in PATH] [--limit N]` | — | backfill one-line summaries |
