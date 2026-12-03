@@ -1,0 +1,97 @@
+{
+  "arm": "c",
+  "model": "mimo-v2.6-pro",
+  "at": "20261203T222923",
+  "results": [
+    {
+      "id": 1,
+      "type": "structure",
+      "calls": 2,
+      "prompt_tokens": 698,
+      "completion_tokens": 198,
+      "ok": true,
+      "answer": "17"
+    },
+    {
+      "id": 2,
+      "type": "structure",
+      "calls": 2,
+      "prompt_tokens": 695,
+      "completion_tokens": 130,
+      "ok": true,
+      "answer": "23"
+    },
+    {
+      "id": 3,
+      "type": "structure",
+      "calls": 2,
+      "prompt_tokens": 721,
+      "completion_tokens": 160,
+      "ok": true,
+      "answer": "33"
+    },
+    {
+      "id": 4,
+      "type": "content",
+      "calls": 4,
+      "prompt_tokens": 1669,
+      "completion_tokens": 283,
+      "ok": true,
+      "answer": "/home/unoriginaldude14/cally/Ai/labos/sillytavern/public/scripts/browser-fixes.js"
+    },
+    {
+      "id": 5,
+      "type": "locate",
+      "calls": 4,
+      "prompt_tokens": 2276,
+      "completion_tokens": 427,
+      "ok": true,
+      "answer": "/home/unoriginaldude14/cally/Ai/projet/MyRatings/covers/manga_23_isekai_saikou_no_kizoku__harem.png"
+    },
+    {
+      "id": 6,
+      "type": "locate",
+      "calls": 3,
+      "prompt_tokens": 973,
+      "completion_tokens": 237,
+      "ok": true,
+      "answer": "/home/unoriginaldude14/cally/Ai/agent/skills/ecriture/danjdewhurst-story-skills/examples/the-gull-rock-light/worldbuilding/locations/gull-rock.md"
+    },
+    {
+      "id": 7,
+      "type": "content",
+      "calls": 6,
+      "prompt_tokens": 4048,
+      "completion_tokens": 566,
+      "ok": true,
+      "answer": "/home/unoriginaldude14/cally/Ai/outils/ai-tester/ai-text-detector/detection-model-pipeline/tests/test_j_train_hier_model.py"
+    },
+    {
+      "id": 8,
+      "type": "content",
+      "calls": 5,
+      "prompt_tokens": 4651,
+      "completion_tokens": 681,
+      "ok": true,
+      "answer": "/home/unoriginaldude14/cally/Ai/outils/craft-anything/crates/js/src/lex.rs"
+    },
+    {
+      "id": 9,
+      "type": "locate",
+      "calls": 3,
+      "prompt_tokens": 953,
+      "completion_tokens": 145,
+      "ok": true,
+      "answer": "/home/unoriginaldude14/cally/Ai/medias/clips/_apercus/essais_gojo.png"
+    },
+    {
+      "id": 10,
+      "type": "structure",
+      "calls": 2,
+      "prompt_tokens": 692,
+      "completion_tokens": 127,
+      "ok": true,
+      "answer": "15"
+    }
+  ]
+}

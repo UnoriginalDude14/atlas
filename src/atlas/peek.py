@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import sqlite3
 from pathlib import Path
 
@@ -45,10 +46,14 @@ def peek(path: str, lines: int = 15, conn=None, cfg: dict | None = None,
         return f"(not a file: {path})"
     if conn is not None:
         audit.log(conn, tool, "read", p)
+    # O_NOFOLLOW closes the TOCTOU window: the pre-check can race, the open
+    # cannot follow a link that appeared in between.
     try:
-        text = p.read_text(errors="replace")
+        fd = os.open(p, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
     except OSError as e:
         return f"(unreadable: {e})"
+    with os.fdopen(fd, "r", errors="replace") as fh:
+        text = fh.read()
     if conn is not None:
         try:
             conn.execute(

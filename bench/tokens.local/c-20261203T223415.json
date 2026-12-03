@@ -1,0 +1,97 @@
+{
+  "arm": "c",
+  "model": "mimo-v2.6-pro",
+  "at": "20261203T223415",
+  "results": [
+    {
+      "id": 1,
+      "type": "locate",
+      "calls": 3,
+      "prompt_tokens": 1033,
+      "completion_tokens": 174,
+      "ok": true,
+      "answer": "/home/unoriginaldude14/cally/Ai/labos/lab/qemu/share/icons/Adwaita/symbolic/status/starred-symbolic.svg"
+    },
+    {
+      "id": 2,
+      "type": "structure",
+      "calls": 3,
+      "prompt_tokens": 1318,
+      "completion_tokens": 358,
+      "ok": true,
+      "answer": "10"
+    },
+    {
+      "id": 3,
+      "type": "structure",
+      "calls": 2,
+      "prompt_tokens": 692,
+      "completion_tokens": 115,
+      "ok": true,
+      "answer": "15"
+    },
+    {
+      "id": 4,
+      "type": "locate",
+      "calls": 4,
+      "prompt_tokens": 1685,
+      "completion_tokens": 276,
+      "ok": true,
+      "answer": "/home/unoriginaldude14/cally/Ai/projet/MyRatings/ui/src/pages/MusicSearch.jsx"
+    },
+    {
+      "id": 5,
+      "type": "structure",
+      "calls": 2,
+      "prompt_tokens": 704,
+      "completion_tokens": 133,
+      "ok": true,
+      "answer": "13"
+    },
+    {
+      "id": 6,
+      "type": "locate",
+      "calls": 3,
+      "prompt_tokens": 1020,
+      "completion_tokens": 225,
+      "ok": true,
+      "answer": "/home/unoriginaldude14/cally/Ai/labos/atelier-voix/donnees/txt/gideon/022_chapter_22.txt"
+    },
+    {
+      "id": 7,
+      "type": "content",
+      "calls": 6,
+      "prompt_tokens": 13297,
+      "completion_tokens": 1360,
+      "ok": false,
+      "answer": ""
+    },
+    {
+      "id": 8,
+      "type": "content",
+      "calls": 3,
+      "prompt_tokens": 1204,
+      "completion_tokens": 188,
+      "ok": true,
+      "answer": "/home/unoriginaldude14/cally/Ai/labos/sillytavern/public/scripts/macros/engine/MacroEngine.js"
+    },
+    {
+      "id": 9,
+      "type": "content",
+      "calls": 6,
+      "prompt_tokens": 4948,
+      "completion_tokens": 529,
+      "ok": false,
+      "answer": ""
+    },
+    {
+      "id": 10,
+      "type": "structure",
+      "calls": 2,
+      "prompt_tokens": 684,
+      "completion_tokens": 138,
+      "ok": true,
+      "answer": "110"
+    }
+  ]
+}

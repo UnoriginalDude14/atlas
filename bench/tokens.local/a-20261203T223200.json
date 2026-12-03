@@ -1,0 +1,97 @@
+{
+  "arm": "a",
+  "model": "mimo-v2.6-pro",
+  "at": "20261203T223200",
+  "results": [
+    {
+      "id": 1,
+      "type": "locate",
+      "calls": 3,
+      "prompt_tokens": 838,
+      "completion_tokens": 164,
+      "ok": true,
+      "answer": "/home/unoriginaldude14/cally/Ai/labos/lab/qemu/share/icons/Adwaita/symbolic/status/starred-symbolic.svg"
+    },
+    {
+      "id": 2,
+      "type": "structure",
+      "calls": 2,
+      "prompt_tokens": 575,
+      "completion_tokens": 166,
+      "ok": true,
+      "answer": "10"
+    },
+    {
+      "id": 3,
+      "type": "structure",
+      "calls": 2,
+      "prompt_tokens": 572,
+      "completion_tokens": 122,
+      "ok": true,
+      "answer": "15"
+    },
+    {
+      "id": 4,
+      "type": "locate",
+      "calls": 4,
+      "prompt_tokens": 1311,
+      "completion_tokens": 289,
+      "ok": true,
+      "answer": "/home/unoriginaldude14/cally/Ai/projet/MyRatings/ui/src/pages/MusicSearch.jsx"
+    },
+    {
+      "id": 5,
+      "type": "structure",
+      "calls": 4,
+      "prompt_tokens": 2204,
+      "completion_tokens": 472,
+      "ok": true,
+      "answer": "13"
+    },
+    {
+      "id": 6,
+      "type": "locate",
+      "calls": 3,
+      "prompt_tokens": 856,
+      "completion_tokens": 183,
+      "ok": true,
+      "answer": "/home/unoriginaldude14/cally/Ai/labos/atelier-voix/donnees/txt/gideon/022_chapter_22.txt"
+    },
+    {
+      "id": 7,
+      "type": "content",
+      "calls": 6,
+      "prompt_tokens": 8225,
+      "completion_tokens": 843,
+      "ok": false,
+      "answer": ""
+    },
+    {
+      "id": 8,
+      "type": "content",
+      "calls": 4,
+      "prompt_tokens": 1466,
+      "completion_tokens": 248,
+      "ok": true,
+      "answer": "/home/unoriginaldude14/cally/Ai/labos/sillytavern/public/scripts/macros/engine/MacroEngine.js"
+    },
+    {
+      "id": 9,
+      "type": "content",
+      "calls": 4,
+      "prompt_tokens": 1315,
+      "completion_tokens": 225,
+      "ok": true,
+      "answer": "/home/unoriginaldude14/cally/Ai/ecole/seance-3-recherche/rapport-seance3-wifi.md"
+    },
+    {
+      "id": 10,
+      "type": "structure",
+      "calls": 2,
+      "prompt_tokens": 562,
+      "completion_tokens": 117,
+      "ok": true,
+      "answer": "110"
+    }
+  ]
+}

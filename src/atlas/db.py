@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import sqlite3
 from importlib.resources import files as pkg_files
 from pathlib import Path
@@ -10,11 +11,23 @@ from pathlib import Path
 def connect(path: Path | str) -> sqlite3.Connection:
     p = Path(path)
     p.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        os.chmod(p.parent, 0o700)
+    except OSError:
+        pass
     conn = sqlite3.connect(str(p))
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA journal_mode = WAL")
     conn.execute("PRAGMA foreign_keys = ON")
     conn.execute("PRAGMA busy_timeout = 5000")
+    # Filenames leak (client names, "divorce-final.pdf"): keep the database and
+    # its WAL private, as SPEC §8 promises.
+    for q in (p, Path(str(p) + "-wal"), Path(str(p) + "-shm")):
+        if q.exists():
+            try:
+                os.chmod(q, 0o600)
+            except OSError:
+                pass
     return conn
 
 

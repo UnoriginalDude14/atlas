@@ -189,7 +189,7 @@ def filters(cfg: dict):
     globs = [_norm(g) for g in cfg.get("exclude", {}).get("globs", [])]
     name_globs = [g for g in globs if "/" not in g]
     path_globs = [g for g in globs if "/" in g]
-    deny = [_norm(p) for p in cfg.get("deny", {}).get("paths", [])]
+    deny = [_norm(str(expand(str(p)))) for p in cfg.get("deny", {}).get("paths", [])]
 
     def excluded(path: Path | str) -> bool:
         p = Path(path)
@@ -203,7 +203,8 @@ def filters(cfg: dict):
 
     def denied(path: Path | str) -> bool:
         full = _norm(str(path))
-        return any(full == d or full.startswith(d + os.sep) for d in deny)
+        return any(full == d or full.startswith(d + os.sep) or fnmatch.fnmatch(full, d)
+                   for d in deny)
 
     return excluded, denied
 
