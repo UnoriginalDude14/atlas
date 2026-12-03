@@ -188,4 +188,20 @@ def build(conn, cfg: dict, root: str | None = None, budget: int = 800,
         return spent
 
     emit(node["id"], 0, budget)
+
+    # Root files of a small project: one line instead of an extra ls round-trip.
+    if node["files"] <= 2000:
+        n_root = conn.execute(
+            "SELECT COUNT(*) FROM files WHERE dir_id = ?", (node["id"],)
+        ).fetchone()[0]
+        if 0 < n_root <= 15:
+            rows = conn.execute(
+                "SELECT name FROM files WHERE dir_id = ? ORDER BY name", (node["id"],)
+            ).fetchall()
+            names = [r["name"] if len(r["name"]) <= 24 else r["name"][:23] + "…"
+                     for r in rows]
+            line = "  files: " + ", ".join(names)
+            cost = est(line)
+            if used + cost <= budget:
+                out.append(line)
     return "\n".join(out)

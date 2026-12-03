@@ -309,7 +309,8 @@ summary never outlives the content it describes. Three ways in:
 - `peek` fills it for free (the file is already open);
 - `atlas summarize [--in PATH] [--limit N]` backfills text heads (≤ 256 KB,
   denied and secret-like paths skipped, one audit row);
-- `find --explain` appends `— summary` to each result.
+- `find` appends `— summary` to each result by default (`--no-explain` for
+  paths only).
 
 Binaries get type + size (`PDF · 240 KB`, `PyTorch · 1.4 GB`) without reading
 the content. Secret-like paths never get a summary.
@@ -457,7 +458,7 @@ project names, "divorce-final.pdf"). Treat the database as confidential.
 | Command | Cost | Purpose |
 |---|---|---|
 | `atlas map [path] [--budget N] [--depth N]` | ≤ N tokens | terrain view |
-| `atlas find <query> [--in place] [--ext ...] [--limit 20] [--explain]` | ≤ 250 | ranked paths (+ one-line summary) |
+| `atlas find <query> [--in place] [--ext ...] [--limit 20] [--no-explain]` | ≤ 250 | ranked paths + one-line summary |
 | `atlas summarize [--in PATH] [--limit N]` | — | backfill one-line summaries |
 | `atlas peek <path> [--lines 15]` | ≤ 300 | extractive summary (secret-gated) |
 | `atlas scan [--deep]` | — | secret inventory: names, then contents |

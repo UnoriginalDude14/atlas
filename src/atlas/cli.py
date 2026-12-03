@@ -241,8 +241,12 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--ext", default=None)
     s.add_argument("--include-sensitive", action="store_true",
                    help="also match secret-like names (.env, id_rsa, ...)")
-    s.add_argument("--explain", action="store_true",
-                   help="append the stored one-line summary to each result")
+    g = s.add_mutually_exclusive_group()
+    g.add_argument("--explain", dest="explain", action="store_true",
+                   help="append the stored one-line summary (default)")
+    g.add_argument("--no-explain", dest="explain", action="store_false",
+                   help="paths only")
+    s.set_defaults(explain=True)
     s.add_argument("--quiet", action="store_true")
     _config_arg(s)
     s.set_defaults(func=cmd_find)

@@ -18,7 +18,8 @@ respected on git trees, so `node_modules` never enters the index.
 
 ## Status
 
-**v0.1, working.** Journal, indexer, `find` (ranked, `--explain` summaries),
+**v0.1, working.** Journal, indexer, `find` (ranked, one-line summaries by
+default),
 `map` (token-budgeted, subtree counts), `delta`, `peek`, `places`, `status`,
 `scan`/`audit` (secret gate), `summarize`, `prune`, the watchdog daemon (scoped
 to places + `~/cally`, pauses during `index`), the MCP server, the per-turn

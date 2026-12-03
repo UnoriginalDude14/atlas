@@ -51,3 +51,25 @@ def test_map_shows_counts(conn, tmp_path):
     out = mapgen.build(conn, cfg, root=root, budget=800)
     assert "proj/" in out
     assert "3 files" in out
+
+
+def test_map_lists_root_files_of_small_project(conn, tmp_path):
+    root = str(tmp_path)
+    _dir(conn, root)
+    d = _dir(conn, f"{root}/proj", None, "proj")
+    _file(conn, d, "a.py")
+    _file(conn, d, "b.py")
+    cfg = {"places": {}, "map": {"half_life_days": 14}}
+    out = mapgen.build(conn, cfg, root=f"{root}/proj", budget=800)
+    assert "files: a.py, b.py" in out
+
+
+def test_map_skips_root_files_when_many(conn, tmp_path):
+    root = str(tmp_path)
+    _dir(conn, root)
+    d = _dir(conn, f"{root}/proj", None, "proj")
+    for j in range(20):
+        _file(conn, d, f"f{j:02d}.py")
+    cfg = {"places": {}, "map": {"half_life_days": 14}}
+    out = mapgen.build(conn, cfg, root=f"{root}/proj", budget=800)
+    assert "files:" not in out

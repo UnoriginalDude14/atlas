@@ -85,7 +85,7 @@ def find(conn, query: str, limit: int = 20, in_path: str | None = None,
     return out
 
 
-def format_results(results: list[dict], explain: bool = False) -> str:
+def format_results(results: list[dict], explain: bool = True) -> str:
     if not results:
         return ""
     lines = []

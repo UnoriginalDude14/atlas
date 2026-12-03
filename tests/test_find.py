@@ -29,3 +29,10 @@ def test_find_returns_indexed_name(conn, tmp_path):
 
 def test_find_empty(conn):
     assert findmod.find(conn, "nothing-here") == []
+
+
+def test_format_explains_by_default():
+    results = [{"path": "/home/x", "name": "a.md", "confidence": 0.9,
+                "summary": "Budget 2027"}]
+    assert "— Budget 2027" in findmod.format_results(results)
+    assert "Budget" not in findmod.format_results(results, explain=False)
