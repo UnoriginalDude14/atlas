@@ -10,4 +10,5 @@ build/
 *.db-shm
 bench/runs/
 bench/tasks.local/
+bench/coldcheck.local.json
 .atlas/

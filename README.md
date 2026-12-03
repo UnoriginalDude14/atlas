@@ -23,8 +23,9 @@ default),
 `map` (token-budgeted, subtree counts), `delta`, `peek`, `places`, `status`,
 `scan`/`audit` (secret gate), `summarize`, `prune`, the watchdog daemon (scoped
 to places + `~/cally`, pauses during `index`), the MCP server, the per-turn
-Hermes hook and a systemd user unit are implemented and tested (31 tests).
-Next: Windows watcher, benchmark harness (M5), `atlas grep`.
+Hermes hook and a systemd user unit are implemented and tested (34 tests).
+Windows has never been run: see [WINDOWS-TEST.md](WINDOWS-TEST.md).
+Next: Windows watcher, `atlas grep`, cold re-run.
 
 ## Install from source
 
