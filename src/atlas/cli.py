@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import subprocess
 import sys
 from pathlib import Path
 
@@ -11,6 +12,7 @@ from . import db as dbmod
 from . import delta as deltamod
 from . import find as findmod
 from . import audit as auditmod
+from . import health as healthmod
 from . import indexer
 from . import mapgen
 from . import peek as peekmod
@@ -141,6 +143,19 @@ def cmd_recent(args) -> int:
             line += f"  — {r['summary']}"
         print(line)
     return 0
+
+
+def cmd_health(args) -> int:
+    ok, msg = healthmod.health(args.max_seconds, args.max_rss)
+    if not ok or not args.quiet:
+        print(msg)
+    if not ok and args.notify:
+        try:
+            subprocess.run(["notify-send", "Atlas", msg], timeout=3,
+                           capture_output=True)
+        except (OSError, subprocess.SubprocessError):
+            pass
+    return 0 if ok else 1
 
 
 def cmd_brief(args) -> int:
@@ -343,6 +358,13 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--quiet", action="store_true")
     _config_arg(s)
     s.set_defaults(func=cmd_recent)
+
+    s = sub.add_parser("health", help="guard-rail: did the last burst stay in budget?")
+    s.add_argument("--max-seconds", type=float, default=30.0)
+    s.add_argument("--max-rss", type=float, default=300.0)
+    s.add_argument("--notify", action="store_true")
+    s.add_argument("--quiet", action="store_true")
+    s.set_defaults(func=cmd_health)
 
     s = sub.add_parser("brief", help="one-call project briefing (what, where to start)")
     s.add_argument("path", nargs="?", default="", help="project directory (default: cwd)")

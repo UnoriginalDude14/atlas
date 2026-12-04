@@ -10,10 +10,16 @@ No git FTS rebuild, no full rollup: a few seconds on 60k files, zero when idle.
 from __future__ import annotations
 
 import fcntl
+import json
 import os
 import stat
 import time
 from pathlib import Path
+
+try:  # Windows has no resource module; health degrades to wall time only
+    import resource
+except ImportError:  # pragma: no cover
+    resource = None
 
 from . import config as cfgmod
 from .indexer import ensure_dir, iter_files
@@ -36,12 +42,31 @@ def _acquire_lock():
     return fh
 
 
+def _write_health(seconds: float, cpu_seconds: float, result: dict) -> None:
+    """One JSON line per burst so `atlas health` can judge drift over time."""
+    rss = 0.0
+    if resource is not None:
+        rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0  # KB → MB
+    payload = {
+        "ts": int(time.time()), "seconds": round(seconds, 2),
+        "cpu_seconds": round(cpu_seconds, 2), "maxrss_mb": round(rss, 1),
+        **{k: result.get(k) for k in ("walked", "added", "changed", "deleted")},
+    }
+    p = Path(str(cfgmod.data_path()) + ".health.json")
+    try:
+        p.write_text(json.dumps(payload))
+        os.chmod(p, 0o600)
+    except OSError:
+        pass
+
+
 def reconcile(conn, cfg: dict, roots: list[Path] | None = None) -> dict:
     lock = _acquire_lock()
     if lock is None:
         return {"skipped": "another reconcile is running", "walked": 0,
                 "added": 0, "changed": 0, "deleted": 0, "seconds": 0.0}
     t0 = time.perf_counter()
+    cpu0 = time.process_time()
     roots = [Path(r).expanduser() for r in (roots or cfgmod.roots(cfg))]
     prefixes = [under_path(str(r)) for r in roots]
 
@@ -163,8 +188,10 @@ def reconcile(conn, cfg: dict, roots: list[Path] | None = None) -> dict:
             (did,),
         )
     conn.commit()
-    lock.close()
-    return {
+    result = {
         "walked": len(seen), "added": len(added), "changed": len(changed),
         "deleted": len(deleted), "seconds": round(time.perf_counter() - t0, 2),
     }
+    _write_health(time.perf_counter() - t0, time.process_time() - cpu0, result)
+    lock.close()
+    return result

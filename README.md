@@ -43,6 +43,9 @@ Or install it as a global command:
 uv tool install --editable .   # `atlas` on PATH, live source
 ```
 
+Testing it on your own machine? Follow **TESTERS.md** — 20 minutes, a feedback
+block to paste back, and the known limits (Windows untested, 300k files unproven).
+
 ## Quickstart
 
 ```bash
@@ -53,6 +56,7 @@ uv run atlas find invoice  # ranked paths + one-line summaries
 uv run atlas recent        # newest files first
 uv run atlas delta         # what changed since the cursor
 uv run atlas reconcile     # stat-only refresh (also runs on a timer)
+uv run atlas health        # guard-rail: did the last burst stay in budget?
 ```
 
 ## Refresh timer (Linux)
@@ -62,9 +66,9 @@ takes 2-5 s and runs every 90 minutes.
 
 ```bash
 mkdir -p ~/.config/systemd/user
-cp packaging/systemd/atlas-reconcile.* ~/.config/systemd/user/
+cp packaging/systemd/atlas-reconcile.* packaging/systemd/atlas-health.* ~/.config/systemd/user/
 systemctl --user daemon-reload
-systemctl --user enable --now atlas-reconcile.timer
+systemctl --user enable --now atlas-reconcile.timer atlas-health.timer
 ```
 
 `atlas watch` exists but is **experimental**: a recursive inotify watch on a

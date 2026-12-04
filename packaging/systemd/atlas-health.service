@@ -1,0 +1,6 @@
+[Unit]
+Description=Atlas burst guard-rail (alerts on CPU/RSS/staleness)
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/atlas health --notify
