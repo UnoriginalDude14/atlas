@@ -20,7 +20,8 @@ def _has_symlink(p: Path) -> bool:
 
 
 def read_safe(path: str | Path, cfg: dict | None = None,
-              limit: int | None = None) -> str | None:
+              limit: int | None = None,
+              sensitive: set[str] | None = None) -> str | None:
     """One gated read primitive: no symlink, no denied path, no secret name.
 
     Returns None when the file is off-limits or unreadable, so callers cannot
@@ -28,6 +29,8 @@ def read_safe(path: str | Path, cfg: dict | None = None,
     """
     p = Path(path).expanduser()
     if _has_symlink(p):
+        return None
+    if sensitive is not None and str(p) in sensitive:
         return None
     if cfg is not None:
         _, denied = cfgmod.filters(cfg)
@@ -81,7 +84,7 @@ def peek(path: str, lines: int = 15, conn=None, cfg: dict | None = None,
     if conn is not None:
         try:
             conn.execute(
-                """UPDATE files SET summary = ?, content_hash = ? WHERE id IN (
+                """UPDATE files SET summary = ?, summary_hash = ? WHERE id IN (
                      SELECT f.id FROM files f JOIN dirs d ON d.id = f.dir_id
                      WHERE d.path = ? AND f.name = ?)""",
                 (summod.from_text(text), summod.digest(text), str(p.parent), p.name),

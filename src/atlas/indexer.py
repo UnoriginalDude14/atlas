@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Iterable
 
 from . import config as cfgmod
+from . import health as healthmod
 from .db import connect
 
 
@@ -93,8 +94,9 @@ def ensure_dir(conn, path: Path, cache: dict[str, int]) -> int:
 
 
 def _alloc(st) -> int:
-    """Bytes actually occupied on disk; sparse files are smaller than st_size."""
-    return (getattr(st, "st_blocks", 0) or 0) * 512 or st.st_size
+    """Allocated bytes; 0 is a valid value for a fully sparse file."""
+    blocks = getattr(st, "st_blocks", None)
+    return blocks * 512 if blocks is not None else st.st_size
 
 
 def _flush(conn, batch: list[tuple]) -> None:
@@ -165,6 +167,8 @@ def index(conn, cfg: dict, roots: list[Path] | None = None, quiet: bool = False,
 
 def _index(conn, cfg: dict, roots: list[Path] | None = None, quiet: bool = False,
            rebuild: bool = False) -> dict:
+    t0 = time.perf_counter()
+    cpu0 = time.process_time()
     if rebuild:
         conn.execute("DELETE FROM files")
         conn.execute("DELETE FROM dirs")
@@ -203,4 +207,8 @@ def _index(conn, cfg: dict, roots: list[Path] | None = None, quiet: bool = False
     if rebuild:
         conn.execute("VACUUM")
         conn.commit()
-    return {"files": total, "dirs": conn.execute("SELECT COUNT(*) FROM dirs").fetchone()[0]}
+    result = {"files": total,
+              "dirs": conn.execute("SELECT COUNT(*) FROM dirs").fetchone()[0]}
+    healthmod.record(time.perf_counter() - t0, time.process_time() - cpu0,
+                     {"walked": total, "changed": 0})
+    return result

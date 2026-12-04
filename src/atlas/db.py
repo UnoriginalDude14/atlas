@@ -38,9 +38,16 @@ def schema_text() -> str:
 def _migrate(conn) -> None:
     """Additive migrations for databases created before the column existed."""
     cols = {r["name"] for r in conn.execute("PRAGMA table_info(files)")}
-    for col, decl in (("mtime_ns", "INTEGER"), ("alloc_bytes", "INTEGER")):
+    for col, decl in (("mtime_ns", "INTEGER"), ("alloc_bytes", "INTEGER"),
+                      ("summary_hash", "TEXT")):
         if col not in cols:
             conn.execute(f"ALTER TABLE files ADD COLUMN {col} {decl}")
+    # Before this column existed, `content_hash` stored a 16-char summary
+    # digest. Move those values where they belong; dupes only trusts sha256.
+    conn.execute(
+        "UPDATE files SET summary_hash = content_hash, content_hash = NULL "
+        "WHERE length(content_hash) = 16"
+    )
     conn.commit()
 
 

@@ -8,6 +8,7 @@ line, `atlas health` judges it, a timer runs the judgement hourly.
 from __future__ import annotations
 
 import json
+import os
 import time
 from pathlib import Path
 
@@ -17,6 +18,27 @@ MAX_SECONDS = 30.0
 MAX_RSS_MB = 300.0
 MAX_AGE_H = 4.0
 MAX_WALL = 90.0
+
+
+def record(seconds: float, cpu_seconds: float, result: dict) -> None:
+    """Store the last burst so `atlas health` can judge drift."""
+    rss = 0.0
+    try:
+        import resource
+        rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0
+    except ImportError:
+        pass
+    payload = {
+        "ts": int(time.time()), "seconds": round(seconds, 2),
+        "cpu_seconds": round(cpu_seconds, 2), "maxrss_mb": round(rss, 1),
+        **{k: result.get(k) for k in ("walked", "added", "changed", "deleted")},
+    }
+    p = Path(str(cfgmod.data_path()) + ".health.json")
+    try:
+        p.write_text(json.dumps(payload))
+        os.chmod(p, 0o600)
+    except OSError:
+        pass
 
 
 def health(max_seconds: float = MAX_SECONDS, max_rss: float = MAX_RSS_MB,

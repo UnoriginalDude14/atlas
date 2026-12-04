@@ -22,7 +22,8 @@ except ImportError:  # pragma: no cover
     resource = None
 
 from . import config as cfgmod
-from .indexer import ensure_dir, iter_files
+from . import health as healthmod
+from .indexer import _alloc, ensure_dir, iter_files
 from .paths import like_prefix, under as under_path
 
 
@@ -43,21 +44,12 @@ def _acquire_lock():
 
 
 def _write_health(seconds: float, cpu_seconds: float, result: dict) -> None:
-    """One JSON line per burst so `atlas health` can judge drift over time."""
-    rss = 0.0
-    if resource is not None:
-        rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0  # KB → MB
-    payload = {
-        "ts": int(time.time()), "seconds": round(seconds, 2),
-        "cpu_seconds": round(cpu_seconds, 2), "maxrss_mb": round(rss, 1),
-        **{k: result.get(k) for k in ("walked", "added", "changed", "deleted")},
-    }
-    p = Path(str(cfgmod.data_path()) + ".health.json")
-    try:
-        p.write_text(json.dumps(payload))
-        os.chmod(p, 0o600)
-    except OSError:
-        pass
+    healthmod.record(seconds, cpu_seconds, result)
+
+
+def _doc_name(name: str) -> bool:
+    low = name.lower()
+    return low.startswith(("readme", "index")) or low.endswith(".md")
 
 
 def reconcile(conn, cfg: dict, roots: list[Path] | None = None) -> dict:
@@ -82,8 +74,7 @@ def reconcile(conn, cfg: dict, roots: list[Path] | None = None) -> dict:
                 continue
             if not stat.S_ISREG(st.st_mode):
                 continue
-            seen[str(p)] = (st.st_size, int(st.st_mtime), st.st_mtime_ns,
-                            (getattr(st, "st_blocks", 0) or 0) * 512 or st.st_size)
+            seen[str(p)] = (st.st_size, int(st.st_mtime), st.st_mtime_ns, _alloc(st))
 
     # Only load rows inside the walked roots: a scoped burst must not hold the
     # whole corpus in memory (millions of rows on a big machine).
@@ -158,6 +149,8 @@ def reconcile(conn, cfg: dict, roots: list[Path] | None = None) -> dict:
         )
         events.append((now, "fs", "create", p, size, mtime))
         touched.add(did)
+        if _doc_name(f.name):
+            conn.execute("UPDATE dirs SET summary = NULL WHERE id = ?", (did,))
 
     for p in changed:
         fid, did, _, _, _, _ = db[p]
@@ -169,6 +162,8 @@ def reconcile(conn, cfg: dict, roots: list[Path] | None = None) -> dict:
         )
         events.append((now, "fs", "write", p, size, mtime))
         touched.add(did)
+        if _doc_name(Path(p).name):
+            conn.execute("UPDATE dirs SET summary = NULL WHERE id = ?", (did,))
 
     for p in deleted:
         fid, did, _, _, _, _ = db[p]
@@ -176,9 +171,15 @@ def reconcile(conn, cfg: dict, roots: list[Path] | None = None) -> dict:
         conn.execute("DELETE FROM files WHERE id = ?", (fid,))
         events.append((now, "fs", "delete", p, None, None))
         touched.add(did)
+        if _doc_name(Path(p).name):
+            conn.execute("UPDATE dirs SET summary = NULL WHERE id = ?", (did,))
 
     if backfill:
-        conn.executemany("UPDATE files SET mtime_ns = ? WHERE id = ?", backfill)
+        # Legacy rows (no mtime_ns) cannot prove the content did not change in
+        # the same second: drop their derived summaries once.
+        conn.executemany(
+            "UPDATE files SET mtime_ns = ?, summary = NULL, summary_hash = NULL, "
+            "content_hash = NULL WHERE id = ?", backfill)
     if alloc_fix:
         conn.executemany("UPDATE files SET alloc_bytes = ? WHERE id = ?", alloc_fix)
     if events:

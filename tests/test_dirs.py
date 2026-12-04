@@ -24,7 +24,7 @@ def _tree(tmp_path):
 def test_dirs_junk_and_stale(tmp_path):
     conn, root = _tree(tmp_path)
     out = dmod.render(conn, root, "junk")
-    assert "1 junk files" in out and "old/" in out
+    assert "junk-name candidates" in out and "old/" in out
     out = dmod.render(conn, root, "stale", days=365)
     assert "old/" in out
 

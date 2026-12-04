@@ -181,8 +181,7 @@ def _upsert(conn, p: Path, cache: dict) -> None:
                  OR (files.mtime_ns IS NULL AND files.mtime = excluded.mtime)
                ) THEN files.content_hash ELSE NULL END""",
         (did, p.name, p.suffix.lower().lstrip(".") or None, st.st_size,
-         int(st.st_mtime), st.st_mtime_ns,
-         (getattr(st, "st_blocks", 0) or 0) * 512 or st.st_size),
+         int(st.st_mtime), st.st_mtime_ns, indexer._alloc(st)),
     )
     row = conn.execute(
         "SELECT id FROM files WHERE dir_id = ? AND name = ?", (did, p.name)

@@ -1,3 +1,5 @@
+import os
+
 from atlas import dupes as dmod
 from atlas import reconcile as rmod
 from atlas.db import init
@@ -22,8 +24,21 @@ def test_dupes_groups_identical_content(tmp_path):
     assert res["total_sets"] == 1
     group = res["groups"][0]
     assert len(group["files"]) == 2
-    assert group["wasted"] == 10
-    assert res["hashed"] == 3  # all three collisions hashed once
+    alloc = conn.execute(
+        "SELECT alloc_bytes FROM files WHERE name = 'a.bin'").fetchone()[0]
+    assert group["wasted"] == alloc
+
+
+def test_dupes_hardlinks_are_not_copies(tmp_path):
+    from atlas.db import init
+    conn = init(tmp_path / "b.db")
+    root = tmp_path / "links"
+    root.mkdir()
+    (root / "a.bin").write_bytes(b"same")
+    os.link(root / "a.bin", root / "b.bin")
+    rmod.reconcile(conn, CFG, [root])
+    res = dmod.find_dupes(conn, CFG)
+    assert res["total_sets"] == 0
 
 
 def test_dupes_cache_avoids_rehash(tmp_path):

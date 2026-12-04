@@ -71,12 +71,14 @@ def dirs_summary(conn, cfg: dict, prefix: str | None = None,
         params,
     ).fetchall()
     seen: set[int] = set()
+    sens = {r[0] for r in conn.execute("SELECT path FROM sensitive")}
     done = 0
     for r in rows:
         if r["did"] in seen:
             continue
         seen.add(r["did"])
-        text = peekmod.read_safe(Path(r["path"]) / r["name"], cfg, limit=8192)
+        text = peekmod.read_safe(Path(r["path"]) / r["name"], cfg, limit=8192,
+                                 sensitive=sens)
         if text is None:
             continue
         line = from_text(text)

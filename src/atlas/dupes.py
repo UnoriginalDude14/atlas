@@ -1,9 +1,8 @@
-"""Duplicate detection: deterministic, incremental, size-first.
+"""Duplicate detection: deterministic, incremental, size-first, hardlink-aware.
 
-Group by size, hash only the collisions, cache each hash in `files.content_hash`
-(keyed by the row's size + mtime: any change clears it). No semantic guessing —
-Kumagawa's agents got "useless file" wrong two times out of three; identical
-bytes are not an opinion.
+Group by size, hash only the collisions, cache the sha256 in
+`files.content_hash` (cleared whenever size or mtime changes). Same inode via
+two names is a hardlink, not a copy: it counts once and reclaims nothing.
 """
 
 from __future__ import annotations
@@ -37,9 +36,10 @@ def _sha256(p: Path) -> str | None:
 def find_dupes(conn, cfg: dict, min_size: int = 1, max_size: int = 4 << 30,
                limit: int = 20) -> dict:
     _, denied = cfgmod.filters(cfg)
+    sensitive = {r[0] for r in conn.execute("SELECT path FROM sensitive")}
 
     rows = conn.execute(
-        """SELECT f.id, f.size, f.content_hash, f.name, d.path
+        """SELECT f.id, f.size, f.content_hash, f.alloc_bytes, f.name, d.path
            FROM files f JOIN dirs d ON d.id = f.dir_id
            WHERE f.size >= ? AND f.size <= ?
              AND f.size IN (
@@ -55,11 +55,13 @@ def find_dupes(conn, cfg: dict, min_size: int = 1, max_size: int = 4 << 30,
     groups: dict[tuple[int, str], list[dict]] = {}
     for r in rows:
         p = Path(r["path"]) / r["name"]
-        if _has_symlink(p) or secrets.classify(p) is not None or denied(p):
+        if (str(p) in sensitive or _has_symlink(p)
+                or secrets.classify(p) is not None or denied(p)):
             skipped += 1
             continue
         digest = r["content_hash"]
-        if not digest:
+        # Only a 64-char value is a sha256; older rows held a summary digest.
+        if not digest or len(digest) != 64:
             digest = _sha256(p)
             if digest is None:
                 skipped += 1
@@ -69,19 +71,38 @@ def find_dupes(conn, cfg: dict, min_size: int = 1, max_size: int = 4 << 30,
             hashed += 1
             if hashed % 100 == 0:
                 conn.commit()  # a killed run keeps what it already paid for
-        groups.setdefault((r["size"], digest), []).append(
-            {"path": str(p), "name": r["name"], "size": r["size"]}
-        )
+        groups.setdefault((r["size"], digest), []).append({
+            "path": str(p), "name": r["name"], "size": r["size"],
+            "alloc": r["alloc_bytes"],
+        })
 
-    sets = [(k, v) for k, v in groups.items() if len(v) > 1]
-    sets.sort(key=lambda kv: -(kv[0][0] * (len(kv[1]) - 1)))
-    wasted = sum(size * (len(v) - 1) for (size, _), v in sets)
+    sets = []
+    for (size, digest), files in groups.items():
+        # Collapse hardlinks: one inode is one copy, wherever its names live.
+        unique: dict[tuple, dict] = {}
+        for f in files:
+            try:
+                st = os.stat(f["path"])
+                key = (st.st_dev, st.st_ino)
+            except OSError:
+                key = ("path", f["path"])
+            unique.setdefault(key, f)
+        if len(unique) < 2:
+            continue
+        allocs = sorted(
+            (f["alloc"] if f["alloc"] is not None else f["size"])
+            for f in unique.values()
+        )
+        sets.append({
+            "size": size, "hash": digest, "files": list(unique.values()),
+            "hardlinks": len(files) - len(unique),
+            "wasted": sum(allocs[1:]),  # keep one copy; reclaim the rest
+        })
+    sets.sort(key=lambda g: -g["wasted"])
+    wasted = sum(g["wasted"] for g in sets)
     conn.commit()
     return {
-        "groups": [{"size": size, "hash": digest, "files": v,
-                    "wasted": size * (len(v) - 1)}
-                   for (size, digest), v in sets],
-        "wasted": wasted, "hashed": hashed, "skipped": skipped,
+        "groups": sets, "wasted": wasted, "hashed": hashed, "skipped": skipped,
         "candidates": len(rows), "total_sets": len(sets), "limit": limit,
     }
 
@@ -98,11 +119,12 @@ def format_dupes(res: dict, limit: int = 20) -> str:
         return (f"(no duplicates found · {res['candidates']} candidates, "
                 f"{res['hashed']} hashed, {res['skipped']} skipped)")
     home = str(Path.home())
-    out = [f"{res['total_sets']} duplicate sets · {_human(res['wasted'])} wasted · "
+    out = [f"{res['total_sets']} duplicate sets · {_human(res['wasted'])} reclaimable · "
            f"{res['hashed']} hashed this run · {res['skipped']} skipped"]
     for g in res["groups"][:limit]:
         n = len(g["files"])
-        out.append(f"  {_human(g['wasted'])}  ({n} × {_human(g['size'])})")
+        extra = f", +{g['hardlinks']} hardlinks" if g["hardlinks"] else ""
+        out.append(f"  {_human(g['wasted'])}  ({n} copies of {_human(g['size'])}{extra})")
         for f in g["files"][:6]:
             p = f["path"]
             out.append("    " + ("~" + p[len(home):] if p.startswith(home) else p))

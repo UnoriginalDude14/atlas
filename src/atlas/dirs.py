@@ -96,20 +96,20 @@ def render(conn, target, mode: str = "list", days: int = 365, limit: int = 30) -
     if mode == "empty":
         rows = [d for d in nodes if d["files"] == 0 and d["id"] != did]
         rows.sort(key=lambda d: d["path"])
-        head = f"{len(rows)} empty directories (no files in subtree)"
+        head = f"{len(rows)} directories with no indexed file in subtree"
         body = [f"  {rel(d)}/" for d in rows[:limit]]
     elif mode == "junk":
         rows = [d for d in nodes if d["junk"]]
         rows.sort(key=lambda d: -d["junk_bytes"])
         total = sum(d["junk"] for d in rows)
-        head = f"{total} junk files · {_human(sum(d['junk_bytes'] for d in rows))}"
+        head = f"{total} junk-name candidates · {_human(sum(d['junk_bytes'] for d in rows))}"
         body = [f"  {_human(d['junk_bytes'])}  {d['junk']} files  {rel(d)}/"
                 for d in rows[:limit]]
     elif mode == "stale":
         cutoff = now - days * 86400
         rows = [d for d in nodes if d["files"] and d["mtime"] and d["mtime"] < cutoff]
         rows.sort(key=lambda d: d["mtime"])
-        head = f"{len(rows)} directories with no file newer than {days} days"
+        head = f"{len(rows)} directories with no indexed file newer than {days} days"
         body = [f"  {fresh.human_age(now - d['mtime'])}  {d['files']} files  {rel(d)}/"
                 for d in rows[:limit]]
     else:

@@ -223,9 +223,10 @@ def cmd_summarize(args) -> int:
         (*params, args.limit),
     ).fetchall()
     n = 0
+    sens = {r[0] for r in conn.execute("SELECT path FROM sensitive")}
     for r in rows:
         p = Path(r["path"]) / r["name"]
-        if cfgmod.is_denied(cfg, p):
+        if cfgmod.is_denied(cfg, p) or str(p) in sens:
             continue
         s = summod.one_line(p)
         if s:

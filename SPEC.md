@@ -298,9 +298,10 @@ Properties:
   cache-friendly.
 - **Bounded** — the map can never exceed `B`, regardless of corpus size.
 - **Zoomable** — `atlas map ~/AI/PROJETS --budget 400` re-roots and re-budgets.
-- **Dated** — every map/find/brief prints the index age. Older than 2 h (the
-  timer missed a beat) prints `⚠ index is … old — run atlas reconcile` instead
-  of a quiet lie. Deleted files stay visible until a burst; say so.
+- **Dated** — map and brief print the index age; find adds the same warning when
+  the index is stale. Older than 2 h (the timer missed a beat) prints
+  `⚠ index is … old — run atlas reconcile` instead of a quiet lie. Deleted
+  files stay visible until a burst; say so.
 - **Sized** — `--bytes` shows apparent size per directory, plus allocated size
   when the two differ by >1 % (sparse `.raw`/VM images). `total_bytes` alone is
   apparent and lies about disk.

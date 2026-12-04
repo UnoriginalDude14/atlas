@@ -39,9 +39,10 @@ def test_peek_stores_summary_and_hash(tmp_path):
     )
     conn.commit()
     peekmod.peek(str(f), conn=conn, cfg={"deny": {"paths": []}})
-    row = conn.execute("SELECT summary, content_hash FROM files WHERE name = 'notes.md'").fetchone()
+    row = conn.execute("SELECT summary, summary_hash, content_hash FROM files WHERE name = 'notes.md'").fetchone()
     assert row["summary"] == "Hello"
-    assert row["content_hash"]
+    assert row["summary_hash"]
+    assert row["content_hash"] is None
 
 
 def test_find_explain_shows_summary(tmp_path):

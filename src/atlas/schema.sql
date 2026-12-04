@@ -29,7 +29,8 @@ CREATE TABLE IF NOT EXISTS files (
   mtime_ns     INTEGER,
   alloc_bytes  INTEGER,
   inode        INTEGER,
-  content_hash TEXT,
+  content_hash TEXT,                    -- sha256 of content, only for dupes
+  summary_hash TEXT,                    -- sha1[:16] of the summary source
   summary      TEXT,
   access_count INTEGER DEFAULT 0,
   last_access  INTEGER,

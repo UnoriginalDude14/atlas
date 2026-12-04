@@ -65,21 +65,23 @@ def _git(path: Path, *args: str) -> str:
         return ""
 
 
-def _text(p: Path, cfg: dict | None) -> str:
-    """Every brief read goes through the gated primitive (symlink/deny/secret)."""
-    return peekmod.read_safe(p, cfg) or ""
+def _text(p: Path, cfg: dict | None, sens: set[str] | None = None) -> str:
+    """Every brief read goes through the gated primitive, size-capped."""
+    return peekmod.read_safe(p, cfg, limit=65536, sensitive=sens) or ""
 
 
-def _title(p: Path, cfg: dict | None = None) -> str:
-    for line in _text(p, cfg).splitlines()[:8]:
+def _title(p: Path, cfg: dict | None = None,
+           sens: set[str] | None = None) -> str:
+    for line in _text(p, cfg, sens).splitlines()[:8]:
         line = line.strip()
         if line and not line.startswith("---"):
             return line.lstrip("# ").strip()[:90]
     return ""
 
 
-def _first_prose(p: Path, limit: int = 20, cfg: dict | None = None) -> str:
-    for line in _text(p, cfg).splitlines()[:limit]:
+def _first_prose(p: Path, limit: int = 20, cfg: dict | None = None,
+                 sens: set[str] | None = None) -> str:
+    for line in _text(p, cfg, sens).splitlines()[:limit]:
         line = line.strip()
         if (line and not line.startswith(("#", ">", "---", "![", "|", "*"))
                 and not line.startswith("- [")):
@@ -87,7 +89,8 @@ def _first_prose(p: Path, limit: int = 20, cfg: dict | None = None) -> str:
     return ""
 
 
-def _manifest_deps(root: Path, cfg: dict | None = None) -> list[str]:
+def _manifest_deps(root: Path, cfg: dict | None = None,
+                   sens: set[str] | None = None) -> list[str]:
     out: list[str] = []
 
     def add(name: str) -> None:
@@ -98,7 +101,7 @@ def _manifest_deps(root: Path, cfg: dict | None = None) -> list[str]:
     pkg = root / "package.json"
     if pkg.is_file():
         try:
-            data = json.loads(_text(pkg, cfg))
+            data = json.loads(_text(pkg, cfg, sens))
             for section in ("dependencies", "devDependencies"):
                 for name in data.get(section) or {}:
                     add(name)
@@ -107,7 +110,7 @@ def _manifest_deps(root: Path, cfg: dict | None = None) -> list[str]:
     py = root / "pyproject.toml"
     if py.is_file():
         try:
-            data = tomllib.loads(_text(py, cfg))
+            data = tomllib.loads(_text(py, cfg, sens))
             for spec in (data.get("project", {}).get("dependencies") or []):
                 add(re.split(r"[<>=!~;\[ ]", spec)[0])
         except (OSError, ValueError):
@@ -115,7 +118,7 @@ def _manifest_deps(root: Path, cfg: dict | None = None) -> list[str]:
     req = root / "requirements.txt"
     if req.is_file():
         try:
-            for line in _text(req, cfg).splitlines():
+            for line in _text(req, cfg, sens).splitlines():
                 line = line.strip()
                 if line and not line.startswith(("#", "-")):
                     add(re.split(r"[<>=!~;\[ ]", line)[0])
@@ -125,7 +128,7 @@ def _manifest_deps(root: Path, cfg: dict | None = None) -> list[str]:
     if cargo.is_file():
         try:
             in_deps = False
-            for line in _text(cargo, cfg).splitlines():
+            for line in _text(cargo, cfg, sens).splitlines():
                 line = line.strip()
                 if line.startswith("["):
                     in_deps = line == "[dependencies]"
@@ -153,10 +156,11 @@ def _rank_deps(deps: list[str]) -> list[str]:
     return (head + tail)[:10]
 
 
-def _uses(paths: list[Path], cfg: dict | None = None) -> list[str]:
+def _uses(paths: list[Path], cfg: dict | None = None,
+          sens: set[str] | None = None) -> list[str]:
     seen: dict[str, int] = {}
     for p in paths:
-        text = _text(p, cfg)[:20000]
+        text = _text(p, cfg, sens)[:20000]
         for m in IMPORT_RE.finditer(text):
             name = m.group(1)
             if name not in NOISE and not name.startswith("_"):
@@ -187,6 +191,7 @@ def brief(conn, target: str | Path, budget: int = 450,
           cfg: dict | None = None) -> str:
     cfg = cfg if cfg is not None else cfgmod.load()
     target = Path(target).expanduser().resolve()
+    sens = {r[0] for r in conn.execute("SELECT path FROM sensitive")}
     row = _dir_row(conn, target)
     if row is None:
         return f"(not indexed: {target})"
@@ -272,15 +277,15 @@ def brief(conn, target: str | Path, budget: int = 450,
     if docs:
         lines.append("docs: " + ", ".join(docs[:4]))
         for name in docs[:2]:
-            title = _title(Path(root) / name, cfg)
+            title = _title(Path(root) / name, cfg, sens)
             if title:
                 lines.append(f"  {name}: {title}")
-        about = _first_prose(Path(root) / docs[0], cfg=cfg)
+        about = _first_prose(Path(root) / docs[0], cfg=cfg, sens=sens)
         if about:
             lines.append("about: " + about)
         for st_name in docs:
             if st_name.lower().startswith(("status", "todo")):
-                state = _first_prose(Path(root) / st_name, cfg=cfg)
+                state = _first_prose(Path(root) / st_name, cfg=cfg, sens=sens)
                 if state:
                     lines.append("state: " + state)
                 break
@@ -291,10 +296,10 @@ def brief(conn, target: str | Path, budget: int = 450,
             f"{n} {c}" + (f" ({s[:60]})" if s else "") for n, c, s in top))
     if langs:
         lines.append("lang: " + " · ".join(langs))
-    uses = _uses([Path(root) / e for e in entries[:5] if (Path(root) / e).is_file()], cfg)
+    uses = _uses([Path(root) / e for e in entries[:5] if (Path(root) / e).is_file()], cfg, sens)
     if uses:
         lines.append("uses: " + ", ".join(uses))
-    deps = _manifest_deps(Path(root), cfg)
+    deps = _manifest_deps(Path(root), cfg, sens)
     if deps:
         lines.append("deps: " + ", ".join(deps))
     branch = _git(Path(root), "rev-parse", "--abbrev-ref", "HEAD")
