@@ -40,6 +40,20 @@ def test_dirs_empty(tmp_path):
     assert "gone/" in out
 
 
+def test_dirs_summary_invalidated_on_doc_change(tmp_path):
+    conn, root = _tree(tmp_path)
+    readme = root / "old" / "README.md"
+    readme.write_text("# Old stuff\n\nArchived experiments.\n")
+    rmod.reconcile(conn, CFG, [root])
+    smod.dirs_summary(conn, CFG, str(root), 10)
+    did = conn.execute("SELECT id FROM dirs WHERE path = ?",
+                       (str(root / "old"),)).fetchone()[0]
+    assert conn.execute("SELECT summary FROM dirs WHERE id = ?", (did,)).fetchone()[0]
+    readme.write_text("# Old stuff\n\nRewritten chapter.\n")
+    rmod.reconcile(conn, CFG, [root])
+    assert conn.execute("SELECT summary FROM dirs WHERE id = ?", (did,)).fetchone()[0] is None
+
+
 def test_dirs_summary_and_brief(tmp_path):
     conn, root = _tree(tmp_path)
     (root / "old" / "README.md").write_text("# Old stuff\n\nArchived experiments.\n")

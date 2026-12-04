@@ -228,9 +228,10 @@ def cmd_summarize(args) -> int:
         p = Path(r["path"]) / r["name"]
         if cfgmod.is_denied(cfg, p) or str(p) in sens:
             continue
-        s = summod.one_line(p)
+        s = summod.one_line(p, sensitive=sens)
         if s:
-            conn.execute("UPDATE files SET summary = ? WHERE id = ?", (s, r["id"]))
+            conn.execute("UPDATE files SET summary = ?, summary_hash = ? WHERE id = ?",
+                         (s, summod.digest(s), r["id"]))
             n += 1
     conn.commit()
     auditmod.log(conn, "summarize", "scan", "index", detail=f"{n} files")

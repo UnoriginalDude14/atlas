@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import re
 from pathlib import Path
 
 from . import config as cfgmod
@@ -16,6 +17,7 @@ from . import secrets
 from .peek import _has_symlink
 
 CHUNK = 1 << 20
+SHA256_HEX = re.compile(r"^[0-9a-f]{64}$")
 
 
 def _sha256(p: Path) -> str | None:
@@ -60,8 +62,9 @@ def find_dupes(conn, cfg: dict, min_size: int = 1, max_size: int = 4 << 30,
             skipped += 1
             continue
         digest = r["content_hash"]
-        # Only a 64-char value is a sha256; older rows held a summary digest.
-        if not digest or len(digest) != 64:
+        # Only a real sha256 hex digest is trusted; older rows held a summary
+        # digest or garbage.
+        if not digest or not SHA256_HEX.match(digest):
             digest = _sha256(p)
             if digest is None:
                 skipped += 1

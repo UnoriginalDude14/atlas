@@ -92,9 +92,12 @@ def dirs_summary(conn, cfg: dict, prefix: str | None = None,
     return done
 
 
-def one_line(path: Path | str, max_chars: int = MAX_CHARS) -> str | None:
+def one_line(path: Path | str, max_chars: int = MAX_CHARS,
+             sensitive: set[str] | None = None) -> str | None:
     p = Path(path)
     if secrets.classify(p):
+        return None
+    if sensitive is not None and str(p) in sensitive:
         return None
     ext = p.suffix.lower().lstrip(".")
     try:

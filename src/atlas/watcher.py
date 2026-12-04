@@ -179,10 +179,17 @@ def _upsert(conn, p: Path, cache: dict) -> None:
                  (files.mtime_ns IS NOT NULL AND excluded.mtime_ns IS NOT NULL
                   AND files.mtime_ns = excluded.mtime_ns)
                  OR (files.mtime_ns IS NULL AND files.mtime = excluded.mtime)
-               ) THEN files.content_hash ELSE NULL END""",
+               ) THEN files.content_hash ELSE NULL END,
+             summary_hash = CASE WHEN files.size = excluded.size AND (
+                 (files.mtime_ns IS NOT NULL AND excluded.mtime_ns IS NOT NULL
+                  AND files.mtime_ns = excluded.mtime_ns)
+                 OR (files.mtime_ns IS NULL AND files.mtime = excluded.mtime)
+               ) THEN files.summary_hash ELSE NULL END""",
         (did, p.name, p.suffix.lower().lstrip(".") or None, st.st_size,
          int(st.st_mtime), st.st_mtime_ns, indexer._alloc(st)),
     )
+    if indexer._doc_name(p.name):
+        conn.execute("UPDATE dirs SET summary = NULL WHERE id = ?", (did,))
     row = conn.execute(
         "SELECT id FROM files WHERE dir_id = ? AND name = ?", (did, p.name)
     ).fetchone()

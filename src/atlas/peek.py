@@ -42,8 +42,9 @@ def read_safe(path: str | Path, cfg: dict | None = None,
         fd = os.open(p, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
     except OSError:
         return None
-    with os.fdopen(fd, "r", errors="replace") as fh:
-        return fh.read(limit)
+    with os.fdopen(fd, "rb") as fh:
+        data = fh.read(limit)  # limit is bytes here, decoded below
+    return data.decode("utf-8", "replace")
 
 
 def peek(path: str, lines: int = 15, conn=None, cfg: dict | None = None,

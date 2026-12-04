@@ -93,6 +93,11 @@ def ensure_dir(conn, path: Path, cache: dict[str, int]) -> int:
     return cache[s]
 
 
+def _doc_name(name: str) -> bool:
+    low = name.lower()
+    return low.startswith(("readme", "index")) or low.endswith(".md")
+
+
 def _alloc(st) -> int:
     """Allocated bytes; 0 is a valid value for a fully sparse file."""
     blocks = getattr(st, "st_blocks", None)
@@ -117,9 +122,18 @@ def _flush(conn, batch: list[tuple]) -> None:
                  (files.mtime_ns IS NOT NULL AND excluded.mtime_ns IS NOT NULL
                   AND files.mtime_ns = excluded.mtime_ns)
                  OR (files.mtime_ns IS NULL AND files.mtime = excluded.mtime)
-               ) THEN files.content_hash ELSE NULL END""",
+               ) THEN files.content_hash ELSE NULL END,
+             summary_hash = CASE WHEN files.size = excluded.size AND (
+                 (files.mtime_ns IS NOT NULL AND excluded.mtime_ns IS NOT NULL
+                  AND files.mtime_ns = excluded.mtime_ns)
+                 OR (files.mtime_ns IS NULL AND files.mtime = excluded.mtime)
+               ) THEN files.summary_hash ELSE NULL END""",
         batch,
     )
+    # A changed README/INDEX/.md makes the directory summary stale.
+    for row in batch:
+        if _doc_name(row[1]):
+            conn.execute("UPDATE dirs SET summary = NULL WHERE id = ?", (row[0],))
 
 
 def rebuild_fts(conn) -> None:
