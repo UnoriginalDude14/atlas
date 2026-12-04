@@ -105,6 +105,18 @@ def _alloc(st) -> int:
 
 
 def _flush(conn, batch: list[tuple]) -> None:
+    stale_dirs = set()
+    for row in batch:
+        if not _doc_name(row[1]):
+            continue
+        cur = conn.execute(
+            "SELECT size, mtime_ns FROM files WHERE dir_id = ? AND name = ?",
+            (row[0], row[1]),
+        ).fetchone()
+        if cur is None or cur["size"] != row[3] or (
+            cur["mtime_ns"] is not None and cur["mtime_ns"] != row[5]
+        ):
+            stale_dirs.add(row[0])
     conn.executemany(
         """INSERT INTO files(dir_id, name, ext, size, mtime, mtime_ns, alloc_bytes)
            VALUES (?, ?, ?, ?, ?, ?, ?)
@@ -130,10 +142,10 @@ def _flush(conn, batch: list[tuple]) -> None:
                ) THEN files.summary_hash ELSE NULL END""",
         batch,
     )
-    # A changed README/INDEX/.md makes the directory summary stale.
-    for row in batch:
-        if _doc_name(row[1]):
-            conn.execute("UPDATE dirs SET summary = NULL WHERE id = ?", (row[0],))
+    # A changed README/INDEX/.md makes the directory summary stale; an
+    # unchanged re-index must not throw the summaries away.
+    for did in stale_dirs:
+        conn.execute("UPDATE dirs SET summary = NULL WHERE id = ?", (did,))
 
 
 def rebuild_fts(conn) -> None:

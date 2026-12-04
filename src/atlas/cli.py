@@ -230,8 +230,9 @@ def cmd_summarize(args) -> int:
             continue
         s = summod.one_line(p, sensitive=sens)
         if s:
+            head = peekmod.read_safe(p, cfg, limit=4096, sensitive=sens) or s
             conn.execute("UPDATE files SET summary = ?, summary_hash = ? WHERE id = ?",
-                         (s, summod.digest(s), r["id"]))
+                         (s, summod.digest(head), r["id"]))
             n += 1
     conn.commit()
     auditmod.log(conn, "summarize", "scan", "index", detail=f"{n} files")
