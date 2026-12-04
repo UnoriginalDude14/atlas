@@ -120,6 +120,8 @@ CREATE TABLE files (
   ext          TEXT,
   size         INTEGER,
   mtime        INTEGER,
+  mtime_ns     INTEGER,
+  alloc_bytes  INTEGER,                -- st_blocks*512; differs on sparse files
   inode        INTEGER,
   content_hash TEXT,                    -- nullable; computed lazily
   summary      TEXT,                    -- nullable; extractive, cached
@@ -295,7 +297,13 @@ Properties:
 - **Deterministic** ordering (score, then name) → the output is diff-stable and
   cache-friendly.
 - **Bounded** — the map can never exceed `B`, regardless of corpus size.
-- **Zoomable** — `atlas map ~/Ai/projet --budget 400` re-roots and re-budgets.
+- **Zoomable** — `atlas map ~/AI/PROJETS --budget 400` re-roots and re-budgets.
+- **Dated** — every map/find/brief prints the index age. Older than 2 h (the
+  timer missed a beat) prints `⚠ index is … old — run atlas reconcile` instead
+  of a quiet lie. Deleted files stay visible until a burst; say so.
+- **Sized** — `--bytes` shows apparent size per directory, plus allocated size
+  when the two differ by >1 % (sparse `.raw`/VM images). `total_bytes` alone is
+  apparent and lies about disk.
 - **Cold pruning** — subtrees untouched for >180 d and never accessed collapse
   to a single line by default (`--include-cold` to expand).
 
@@ -349,7 +357,7 @@ atlas delta --since cursor:hermes [--cap 8]
 Output, grouped by directory, capped:
 
 ```
-3 files changed in ~/Ai/projet/atlas (SPEC.md, schema.sql, +1)
+3 files changed in ~/AI/PROJETS/atlas (SPEC.md, schema.sql, +1)
 1 installed: obsidian (flatpak)
 cursor → 18443
 ```
@@ -373,7 +381,7 @@ version = 1
 [roots]
 home    = { path = "~",              mode = "watch" }   # default
 # extra illustrative roots
-# projets = { path = "~/Ai/projet",  mode = "watch" }
+# projets = { path = "~/AI/PROJETS",  mode = "watch" }
 # archive = { path = "~/Archives",   mode = "map-only" }
 
 [exclude]
@@ -402,7 +410,7 @@ paths = ["~/.ssh", "~/.gnupg", "~/.secrets", "~/.password-store",
 downloads = { path = "~/Downloads",  note = "recent drops" }
 documents = { path = "~/Documents",  note = "long-term" }
 desktop   = { path = "~/Desktop",    note = "" }
-projets   = { path = "~/Ai/projet",  note = "active code" }
+projets   = { path = "~/AI/PROJETS",  note = "active code" }
 # user-labelled, e.g.
 # factures = { path = "~/Documents/factures", note = "invoices" }
 
@@ -473,7 +481,7 @@ project names, "divorce-final.pdf"). Treat the database as confidential.
 
 | Command | Cost | Purpose |
 |---|---|---|
-| `atlas map [path] [--budget N] [--depth N]` | ≤ N tokens | terrain view |
+| `atlas map [path] [--budget N] [--depth N] [--bytes]` | ≤ N tokens | terrain view; `--bytes` shows apparent + allocated |
 | `atlas brief [path]` | ≤ 450 | project briefing: docs, entries, layout, langs, git, recent |
 | `atlas find <query> [--in place] [--ext ...] [--limit 20] [--no-explain]` | ≤ 250 | ranked paths + one-line summary |
 | `atlas recent [--in place] [--since MIN] [--limit N]` | ≤ 200 | newest files first (refreshes the folder) |
@@ -644,7 +652,7 @@ M1–M3 are the proof. Nothing else ships until those three are measured.
 ```
 # ~/  ·  301,664 files · 38,963 dirs · fresh
 places: downloads · documents · desktop · projets
-~/Ai/projet/      1,204 files  code(TS,PY,CS)  hot   "active work"
+~/AI/PROJETS/      1,204 files  code(TS,PY,CS)  hot   "active work"
   Aegis/            314  TS·Next  hot   .git
   NERV/              96  C#·dotnet  warm .git
   atlas/             12  MD·PY  new
@@ -657,7 +665,7 @@ places: downloads · documents · desktop · projets
 **Delta**
 
 ```
-3 files changed in ~/Ai/projet/atlas (SPEC.md, schema.sql, +1)
+3 files changed in ~/AI/PROJETS/atlas (SPEC.md, schema.sql, +1)
 1 installed: obsidian (flatpak)
 cursor → 18443
 ```
@@ -672,7 +680,7 @@ cursor → 18443
 **Peek**
 
 ```
-~/Ai/projet/atlas/SPEC.md · 412 lines · MD
+~/AI/PROJETS/atlas/SPEC.md · 412 lines · MD
 # Atlas — Agent Terrain Map
 0. Thesis · 1. Non-goals · 2. Architecture · 3. Data model · …
 (tokens: 87)

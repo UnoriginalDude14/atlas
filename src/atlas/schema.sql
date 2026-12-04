@@ -27,6 +27,7 @@ CREATE TABLE IF NOT EXISTS files (
   size         INTEGER,
   mtime        INTEGER,
   mtime_ns     INTEGER,
+  alloc_bytes  INTEGER,
   inode        INTEGER,
   content_hash TEXT,
   summary      TEXT,

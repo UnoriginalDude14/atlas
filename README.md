@@ -7,7 +7,7 @@ directory, keeps a local SQLite index, and answers five cheap questions:
 
 | Command | What it returns |
 |---|---|
-| `atlas map` | a terrain view under an estimated token budget (default 800) |
+| `atlas map` | a terrain view under an estimated token budget (default 800); `--bytes` adds apparent + allocated size |
 | `atlas brief` | one call: docs, entry points, layout, langs, deps, git, recent (≤ 450 tok) |
 | `atlas find` | ranked paths, never file contents |
 | `atlas delta` | what changed since your last turn (O(change), not O(files)) |

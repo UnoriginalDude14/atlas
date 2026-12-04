@@ -16,6 +16,7 @@ import tomllib
 from pathlib import Path
 
 from . import config as cfgmod
+from . import fresh
 from . import peek as peekmod
 from .paths import like_prefix, under
 from .tokens import est
@@ -175,6 +176,13 @@ def _ago(ts: float) -> str:
     return "just now"
 
 
+def _hsize(n: float) -> str:
+    for unit, scale in (("TB", 1e12), ("GB", 1e9), ("MB", 1e6), ("KB", 1e3)):
+        if n >= scale:
+            return f"{n / scale:.1f} {unit}"
+    return f"{int(n)} B"
+
+
 def brief(conn, target: str | Path, budget: int = 450,
           cfg: dict | None = None) -> str:
     cfg = cfg if cfg is not None else cfgmod.load()
@@ -186,8 +194,9 @@ def brief(conn, target: str | Path, budget: int = 450,
     depth = len(Path(root).parts)
 
     prefix = like_prefix(root)
-    files, dirs, total, newest = conn.execute(
-        """SELECT COUNT(*), 0, COALESCE(SUM(f.size), 0), COALESCE(MAX(f.mtime), 0)
+    files, dirs, total, alloc, newest = conn.execute(
+        """SELECT COUNT(*), 0, COALESCE(SUM(f.size), 0),
+                  COALESCE(SUM(f.alloc_bytes), 0), COALESCE(MAX(f.mtime), 0)
            FROM files f JOIN dirs d ON d.id = f.dir_id
            WHERE d.path = ? OR d.path LIKE ? ESCAPE '\\'""",
         (root, prefix),
@@ -255,7 +264,11 @@ def brief(conn, target: str | Path, budget: int = 450,
     ):
         langs.append(f"{LANG.get(r['ext'], r['ext'])} {r['n']}")
 
-    lines = [f"# {Path(root).name}/  ·  {files:,} files · {n_dirs:,} dirs · {total / 1e6:.1f} MB"]
+    lines = [f"# {Path(root).name}/  ·  {files:,} files · {n_dirs:,} dirs · "
+             f"{_hsize(total)}" + (f" ({_hsize(alloc)} disk)"
+                                   if alloc and total and abs(alloc - total) > 0.01 * total
+                                   else "")]
+    lines.append(fresh.line())
     if docs:
         lines.append("docs: " + ", ".join(docs[:4]))
         for name in docs[:2]:

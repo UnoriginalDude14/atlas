@@ -11,6 +11,7 @@ from . import brief as briefmod
 from . import config as cfgmod
 from . import db as dbmod
 from . import delta as deltamod
+from . import fresh
 from . import find as findmod
 from . import mapgen
 from . import peek as peekmod
@@ -26,15 +27,18 @@ def _conn():
 
 
 @server.tool()
-def map(path: str = "", budget: int = 800, depth: int = 4) -> str:
-    """Terrain map of an indexed directory, under a hard token budget.
+def map(path: str = "", budget: int = 800, depth: int = 4,
+        show_bytes: bool = False) -> str:
+    """Terrain map of an indexed directory, under a token budget.
 
-    Returns a directory tree with file counts, types and heat. Empty path means
-    the home root. `budget` is the maximum estimated tokens for the map.
+    Returns a directory tree with file counts and heat; `show_bytes` adds
+    apparent size, plus allocated size when they differ (sparse files).
+    Empty path means the home root.
     """
     conn = _conn()
     try:
-        return mapgen.build(conn, cfgmod.load(), path or None, budget, depth)
+        return mapgen.build(conn, cfgmod.load(), path or None, budget, depth,
+                            show_bytes)
     finally:
         conn.close()
 
@@ -49,7 +53,10 @@ def find(query: str, limit: int = 20, in_path: str = "", ext: str = "") -> str:
     conn = _conn()
     try:
         results = findmod.find(conn, query, limit, in_path or None, ext or None)
-        return findmod.format_results(results) or "(no match)"
+        text = findmod.format_results(results) or "(no match)"
+        if fresh.stale():
+            text = fresh.line() + "\n" + text
+        return text
     finally:
         conn.close()
 

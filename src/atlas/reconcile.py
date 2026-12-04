@@ -82,7 +82,8 @@ def reconcile(conn, cfg: dict, roots: list[Path] | None = None) -> dict:
                 continue
             if not stat.S_ISREG(st.st_mode):
                 continue
-            seen[str(p)] = (st.st_size, int(st.st_mtime), st.st_mtime_ns)
+            seen[str(p)] = (st.st_size, int(st.st_mtime), st.st_mtime_ns,
+                            (getattr(st, "st_blocks", 0) or 0) * 512 or st.st_size)
 
     # Only load rows inside the walked roots: a scoped burst must not hold the
     # whole corpus in memory (millions of rows on a big machine).
@@ -105,31 +106,36 @@ def reconcile(conn, cfg: dict, roots: list[Path] | None = None) -> dict:
             dir_cache[row["path"]] = row["id"]
     db: dict[str, tuple[int, int, int, int, int | None]] = {}
     for r in conn.execute(
-        "SELECT f.id, f.dir_id, f.size, f.mtime, f.mtime_ns, f.name, d.path "
+        "SELECT f.id, f.dir_id, f.size, f.mtime, f.mtime_ns, f.alloc_bytes, "
+        "f.name, d.path "
         "FROM files f JOIN dirs d ON d.id = f.dir_id" + scope,
         sparams,
     ):
         db[os.path.join(r["path"], r["name"])] = (
             r["id"], r["dir_id"], r["size"], r["mtime"], r["mtime_ns"],
+            r["alloc_bytes"],
         )
 
     added = [p for p in seen if p not in db]
     changed: list[str] = []
     backfill: list[tuple[int, int]] = []  # rows indexed before mtime_ns existed
-    for p, (size, mtime, ns) in seen.items():
+    alloc_fix: list[tuple[int, int]] = []  # rows indexed before alloc_bytes existed
+    for p, (size, mtime, ns, alloc) in seen.items():
         row = db.get(p)
         if row is None:
             continue
-        _, _, cur_size, cur_mtime, cur_ns = row
+        _, _, cur_size, cur_mtime, cur_ns, cur_alloc = row
         if cur_size != size:
             changed.append(p)
-        elif cur_ns is not None:
-            if cur_ns != ns:
-                changed.append(p)
-        elif cur_mtime != mtime:
+        elif cur_ns is not None and cur_ns != ns:
+            changed.append(p)
+        elif cur_ns is None and cur_mtime != mtime:
             changed.append(p)
         else:
-            backfill.append((ns, row[0]))
+            if cur_ns is None:
+                backfill.append((ns, row[0]))
+            if cur_alloc is None or cur_alloc != alloc:
+                alloc_fix.append((alloc, row[0]))
     deleted = [p for p in db if p not in seen and under(p)]
 
     now = int(time.time())
@@ -140,11 +146,11 @@ def reconcile(conn, cfg: dict, roots: list[Path] | None = None) -> dict:
         f = Path(p)
         did = ensure_dir(conn, f.parent, dir_cache)
         ext = f.suffix.lower().lstrip(".") or None
-        size, mtime, ns = seen[p]
+        size, mtime, ns, alloc = seen[p]
         row = conn.execute(
-            "INSERT INTO files(dir_id, name, ext, size, mtime, mtime_ns) "
-            "VALUES (?, ?, ?, ?, ?, ?) RETURNING id",
-            (did, f.name, ext, size, mtime, ns),
+            "INSERT INTO files(dir_id, name, ext, size, mtime, mtime_ns, alloc_bytes) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id",
+            (did, f.name, ext, size, mtime, ns, alloc),
         ).fetchone()
         conn.execute(
             "INSERT INTO files_fts(rowid, name, path) VALUES (?, ?, ?)",
@@ -154,18 +160,18 @@ def reconcile(conn, cfg: dict, roots: list[Path] | None = None) -> dict:
         touched.add(did)
 
     for p in changed:
-        fid, did, _, _, _ = db[p]
-        size, mtime, ns = seen[p]
+        fid, did, _, _, _, _ = db[p]
+        size, mtime, ns, alloc = seen[p]
         conn.execute(
-            "UPDATE files SET size = ?, mtime = ?, mtime_ns = ?, summary = NULL "
-            "WHERE id = ?",
-            (size, mtime, ns, fid),
+            "UPDATE files SET size = ?, mtime = ?, mtime_ns = ?, alloc_bytes = ?, "
+            "summary = NULL WHERE id = ?",
+            (size, mtime, ns, alloc, fid),
         )
         events.append((now, "fs", "write", p, size, mtime))
         touched.add(did)
 
     for p in deleted:
-        fid, did, _, _, _ = db[p]
+        fid, did, _, _, _, _ = db[p]
         conn.execute("DELETE FROM files_fts WHERE rowid = ?", (fid,))
         conn.execute("DELETE FROM files WHERE id = ?", (fid,))
         events.append((now, "fs", "delete", p, None, None))
@@ -173,6 +179,8 @@ def reconcile(conn, cfg: dict, roots: list[Path] | None = None) -> dict:
 
     if backfill:
         conn.executemany("UPDATE files SET mtime_ns = ? WHERE id = ?", backfill)
+    if alloc_fix:
+        conn.executemany("UPDATE files SET alloc_bytes = ? WHERE id = ?", alloc_fix)
     if events:
         conn.executemany(
             "INSERT INTO events(ts, source, op, path, size, mtime) VALUES (?, ?, ?, ?, ?, ?)",

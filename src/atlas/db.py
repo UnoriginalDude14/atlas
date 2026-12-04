@@ -38,9 +38,10 @@ def schema_text() -> str:
 def _migrate(conn) -> None:
     """Additive migrations for databases created before the column existed."""
     cols = {r["name"] for r in conn.execute("PRAGMA table_info(files)")}
-    if "mtime_ns" not in cols:
-        conn.execute("ALTER TABLE files ADD COLUMN mtime_ns INTEGER")
-        conn.commit()
+    for col, decl in (("mtime_ns", "INTEGER"), ("alloc_bytes", "INTEGER")):
+        if col not in cols:
+            conn.execute(f"ALTER TABLE files ADD COLUMN {col} {decl}")
+    conn.commit()
 
 
 def init(path: Path | str) -> sqlite3.Connection:

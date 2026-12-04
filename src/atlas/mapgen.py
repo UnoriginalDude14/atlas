@@ -7,6 +7,7 @@ import os
 import time
 from pathlib import Path
 
+from . import fresh
 from .paths import like_prefix, under
 from .tokens import est
 
@@ -48,6 +49,7 @@ def _load(conn, target: str | None = None):
         d = dict(r)
         d["files"] = 0
         d["bytes"] = 0
+        d["abytes"] = 0
         d["mtime"] = 0
         d["exts"] = {}
         d["kids"] = []
@@ -61,7 +63,7 @@ def _load(conn, target: str | None = None):
     )
     for r in conn.execute(
         f"""SELECT f.dir_id, COUNT(*) AS n, COALESCE(SUM(f.size),0) AS b,
-                   MAX(f.mtime) AS m
+                   COALESCE(SUM(f.alloc_bytes),0) AS ab, MAX(f.mtime) AS m
             FROM files f JOIN dirs d ON d.id = f.dir_id{scope}
             GROUP BY f.dir_id""",
         scope_params,
@@ -69,6 +71,7 @@ def _load(conn, target: str | None = None):
         d = dirs.get(r["dir_id"])
         if d:
             d["files"], d["bytes"], d["mtime"] = r["n"], r["b"], r["m"] or 0
+            d["abytes"] = r["ab"]
     for r in conn.execute(
         f"""SELECT f.dir_id, COALESCE(f.ext,'?') AS ext, COUNT(*) AS n
             FROM files f JOIN dirs d ON d.id = f.dir_id{scope}
@@ -89,6 +92,7 @@ def _load(conn, target: str | None = None):
             continue
         p["files"] += d["files"]
         p["bytes"] += d["bytes"]
+        p["abytes"] += d["abytes"]
         p["mtime"] = max(p["mtime"], d["mtime"])
         for e, n in d["exts"].items():
             p["exts"][e] = p["exts"].get(e, 0) + n
@@ -110,7 +114,14 @@ def _score(d, now: float, half_life_days: float) -> float:
     return 0.30 * frec + 0.20 * rec + 0.20 * place + 0.10 * code + 0.20 * size
 
 
-def _line(d, depth: int, now: float, half_life: float) -> str:
+def _hbytes(n: float) -> str:
+    for unit, scale in (("TB", 1e12), ("GB", 1e9), ("MB", 1e6), ("KB", 1e3)):
+        if n >= scale:
+            return f"{n / scale:.1f} {unit}"
+    return f"{int(n)} B"
+
+
+def _line(d, depth: int, now: float, half_life: float, show_bytes: bool = False) -> str:
     indent = "  " * depth
     exts = sorted(
         ((e, n) for e, n in d["exts"].items() if e not in ("_code", "?")),
@@ -120,11 +131,17 @@ def _line(d, depth: int, now: float, half_life: float) -> str:
     rec = 1 / (1 + max(0.0, (now - d["mtime"]) / 86400) / 30) if d["mtime"] else 0
     heat = "hot" if rec > 0.6 else ("warm" if rec > 0.2 else "cold")
     files = f"{d['files']:,}" if d["files"] else "0"
-    return f"{indent}{d['name']}/  {files} files  {types}  {heat}"
+    size = ""
+    if show_bytes and d["files"]:
+        if d.get("abytes") and abs(d["abytes"] - d["bytes"]) > 0.01 * max(1, d["bytes"]):
+            size = f"  {_hbytes(d['bytes'])} ({_hbytes(d['abytes'])} disk)"
+        else:
+            size = f"  {_hbytes(d['bytes'])}"
+    return f"{indent}{d['name']}/  {files} files{size}  {types}  {heat}"
 
 
 def build(conn, cfg: dict, root: str | None = None, budget: int = 800,
-          max_depth: int = 4) -> str:
+          max_depth: int = 4, show_bytes: bool = False) -> str:
     target = str(Path(root).expanduser()) if root else str(Path.home())
     dirs = _load(conn, target)
     if not dirs:
@@ -150,8 +167,12 @@ def build(conn, cfg: dict, root: str | None = None, budget: int = 800,
     n_dirs = sum(1 for d in dirs.values()
                  if d["path"] == node["path"] or d["path"].startswith(prefix))
     header = f"# {_short(node['path'])}/  ·  {node['files']:,} files  ·  {n_dirs:,} dirs"
+    if show_bytes and node["bytes"]:
+        header += f"  ·  {_hbytes(node['bytes'])}"
+        if node["abytes"] and abs(node["abytes"] - node["bytes"]) > 0.01 * node["bytes"]:
+            header += f" ({_hbytes(node['abytes'])} disk)"
     places = ", ".join(cfg.get("places", {}).keys()) or "-"
-    out = [header, f"places: {places}"]
+    out = [header, fresh.line(), f"places: {places}"]
     used = est("\n".join(out))
 
     def emit(node_id: int, depth: int, cap: int) -> int:
@@ -173,7 +194,7 @@ def build(conn, cfg: dict, root: str | None = None, budget: int = 800,
         for i, k in enumerate(kids):
             if depth + 1 > max_depth:
                 return spent
-            line = _line(k, depth + 1, now, half)
+            line = _line(k, depth + 1, now, half, show_bytes)
             cost = est(line)
             share = max(50, int(cap * scores[i] / total))
             if used + cost > budget or spent + cost > cap:

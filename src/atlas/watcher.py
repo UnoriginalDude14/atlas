@@ -165,18 +165,19 @@ def _upsert(conn, p: Path, cache: dict) -> None:
     st = p.stat()
     did = indexer.ensure_dir(conn, p.parent, cache)
     conn.execute(
-        """INSERT INTO files(dir_id, name, ext, size, mtime, mtime_ns)
-           VALUES (?, ?, ?, ?, ?, ?)
+        """INSERT INTO files(dir_id, name, ext, size, mtime, mtime_ns, alloc_bytes)
+           VALUES (?, ?, ?, ?, ?, ?, ?)
            ON CONFLICT(dir_id, name) DO UPDATE SET
              ext = excluded.ext, size = excluded.size, mtime = excluded.mtime,
-             mtime_ns = excluded.mtime_ns,
+             mtime_ns = excluded.mtime_ns, alloc_bytes = excluded.alloc_bytes,
              summary = CASE WHEN files.size = excluded.size AND (
                  (files.mtime_ns IS NOT NULL AND excluded.mtime_ns IS NOT NULL
                   AND files.mtime_ns = excluded.mtime_ns)
                  OR (files.mtime_ns IS NULL AND files.mtime = excluded.mtime)
                ) THEN files.summary ELSE NULL END""",
         (did, p.name, p.suffix.lower().lstrip(".") or None, st.st_size,
-         int(st.st_mtime), st.st_mtime_ns),
+         int(st.st_mtime), st.st_mtime_ns,
+         (getattr(st, "st_blocks", 0) or 0) * 512 or st.st_size),
     )
     row = conn.execute(
         "SELECT id FROM files WHERE dir_id = ? AND name = ?", (did, p.name)

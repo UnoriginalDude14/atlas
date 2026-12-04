@@ -11,6 +11,7 @@ from . import config as cfgmod
 from . import db as dbmod
 from . import delta as deltamod
 from . import find as findmod
+from . import fresh
 from . import audit as auditmod
 from . import health as healthmod
 from . import indexer
@@ -73,6 +74,8 @@ def cmd_find(args) -> int:
     results = findmod.find(conn, args.query, args.limit, args.in_path, args.ext,
                            include_sensitive=args.include_sensitive)
     text = findmod.format_results(results, explain=args.explain)
+    if text and fresh.stale():
+        text = fresh.line() + "\n" + text
     if text:
         print(text)
         _foot(text, args.quiet)
@@ -84,7 +87,7 @@ def cmd_find(args) -> int:
 def cmd_map(args) -> int:
     cfg, conn = _load(args)
     budget = args.budget or cfg.get("map", {}).get("budget", 800)
-    text = mapgen.build(conn, cfg, args.path, budget, args.depth)
+    text = mapgen.build(conn, cfg, args.path, budget, args.depth, args.bytes)
     print(text)
     _foot(text, args.quiet)
     return 0
@@ -314,9 +317,11 @@ def build_parser() -> argparse.ArgumentParser:
     s.set_defaults(func=cmd_find)
 
     s = sub.add_parser("map", help="token-budgeted terrain map")
-    s.add_argument("path", nargs="?", default=None)
-    s.add_argument("--budget", type=int, default=None)
+    s.add_argument("path", nargs="?", default="")
+    s.add_argument("--budget", type=int, default=0)
     s.add_argument("--depth", type=int, default=4)
+    s.add_argument("--bytes", action="store_true",
+                   help="show apparent size, plus allocated when they differ")
     s.add_argument("--quiet", action="store_true")
     _config_arg(s)
     s.set_defaults(func=cmd_map)

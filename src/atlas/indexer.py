@@ -92,13 +92,18 @@ def ensure_dir(conn, path: Path, cache: dict[str, int]) -> int:
     return cache[s]
 
 
+def _alloc(st) -> int:
+    """Bytes actually occupied on disk; sparse files are smaller than st_size."""
+    return (getattr(st, "st_blocks", 0) or 0) * 512 or st.st_size
+
+
 def _flush(conn, batch: list[tuple]) -> None:
     conn.executemany(
-        """INSERT INTO files(dir_id, name, ext, size, mtime, mtime_ns)
-           VALUES (?, ?, ?, ?, ?, ?)
+        """INSERT INTO files(dir_id, name, ext, size, mtime, mtime_ns, alloc_bytes)
+           VALUES (?, ?, ?, ?, ?, ?, ?)
            ON CONFLICT(dir_id, name) DO UPDATE SET
              ext = excluded.ext, size = excluded.size, mtime = excluded.mtime,
-             mtime_ns = excluded.mtime_ns,
+             mtime_ns = excluded.mtime_ns, alloc_bytes = excluded.alloc_bytes,
              -- keep the summary when the content did not change; a re-index
              -- must not wipe 6k summaries just because it touched every row.
              summary = CASE WHEN files.size = excluded.size AND (
@@ -175,7 +180,7 @@ def _index(conn, cfg: dict, roots: list[Path] | None = None, quiet: bool = False
             dir_id = ensure_dir(conn, p.parent, cache)
             ext = p.suffix.lower().lstrip(".") or None
             batch.append((dir_id, p.name, ext, st.st_size, int(st.st_mtime),
-                          st.st_mtime_ns))
+                          st.st_mtime_ns, _alloc(st)))
             total += 1
             if len(batch) >= 1000:
                 _flush(conn, batch)
