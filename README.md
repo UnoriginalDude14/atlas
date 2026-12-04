@@ -21,15 +21,33 @@ respected on git trees, so `node_modules` never enters the index.
 
 ## Status
 
-**v0.1, working.** Journal, indexer, `find` (ranked, one-line summaries by
-default),
-`map` (token-budgeted, subtree counts), `delta`, `peek`, `places`, `status`,
-`scan`/`audit` (secret gate), `summarize`, `prune`, `recent` (newest first,
-refreshes the folder), `reconcile` (burst refresh,
-systemd timer every 90 min), an optional scoped watcher, the MCP server, the
-per-turn Hermes hook. 36 tests.
+**v0.1, alpha, working.** Journal, indexer, `find` (ranked, one-line
+summaries by default), `map` (token-budgeted, `--bytes` shows apparent and
+allocated size), `brief` (index age + directory summaries), `delta`, `peek`,
+`places`, `status`, `scan`/`audit` (secret gate), `summarize` (files and
+`--dirs`), `prune`, `recent`, `dupes` (size-first, hardlink-aware), `dirs
+--empty/--junk/--stale`, `reconcile` (burst refresh, systemd timer every
+90 min), an optional scoped watcher, the MCP server, the per-turn Hermes hook.
+**62 tests.**
 Windows has never been run: see [WINDOWS-TEST.md](WINDOWS-TEST.md).
-Next: Windows watcher, `atlas grep`, cold re-run.
+Next: Windows watcher, `atlas grep`, a 300k-file load test.
+
+## Help wanted
+
+The most useful thing you can do is run Atlas on a project you abandoned, then
+tell me what it got wrong.
+
+- **Windows** — never executed. Follow [WINDOWS-TEST.md](WINDOWS-TEST.md) and
+  send the exact command and output.
+- **A real project** — follow [TESTERS.md](TESTERS.md) (20 minutes) and paste
+  the feedback block into an issue.
+- **A bug** — version, OS, command, output. Trim private paths before posting.
+- **A patch** — open an issue first, keep it small, and leave `uv run pytest`
+  green. Fork + pull request; no collaborator access needed.
+
+There is no telemetry and there never will be. Issues, fixtures and commits
+must contain **no secrets, tokens, personal data or real client files** — your
+own disk only, paths redacted if you prefer.
 
 ## Install from source
 
