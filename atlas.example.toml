@@ -3,7 +3,7 @@ version = 1
 
 [roots]
 home = { path = "~", mode = "watch" }
-# projets = { path = "~/Ai/projet", mode = "watch" }
+# projets = { path = "~/AI/PROJETS", mode = "watch" }
 # archive = { path = "~/Archives", mode = "map-only" }
 
 [exclude]
@@ -40,7 +40,7 @@ paths = [
 downloads = { path = "~/Downloads", note = "recent drops" }
 documents = { path = "~/Documents", note = "long-term" }
 desktop = { path = "~/Desktop", note = "" }
-projets = { path = "~/Ai/projet", note = "active code" }
+projets = { path = "~/AI/PROJETS", note = "active code" }
 # factures = { path = "~/Documents/factures", note = "invoices" }
 
 [map]

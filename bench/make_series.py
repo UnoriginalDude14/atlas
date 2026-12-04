@@ -49,7 +49,7 @@ def main() -> None:
     OUT = Path(args.out)
     conn = sqlite3.connect(DB)
     conn.row_factory = sqlite3.Row
-    base = HOME / "cally/Ai/projet"
+    base = HOME / "cally/AI/PROJETS"
 
     dirs = conn.execute(
         "SELECT path FROM dirs WHERE path LIKE ? AND file_count >= 8",
@@ -66,7 +66,7 @@ def main() -> None:
     rows = conn.execute(
         """SELECT f.name, d.path FROM files f JOIN dirs d ON d.id = f.dir_id
            WHERE length(f.name) >= 9 AND d.path LIKE ?""",
-        (str(HOME / "cally/Ai") + "%",),
+        (str(HOME / "cally/AI") + "%",),
     ).fetchall()
     by_name: dict[str, list[str]] = {}
     for r in rows:
@@ -82,7 +82,7 @@ def main() -> None:
         """SELECT f.name, d.path, f.summary FROM files f JOIN dirs d ON d.id = f.dir_id
            WHERE f.summary IS NOT NULL AND length(f.summary) BETWEEN 25 AND 80
              AND d.path LIKE ?""",
-        (str(HOME / "cally/Ai") + "%",),
+        (str(HOME / "cally/AI") + "%",),
     ).fetchall()
     by_sum: dict[str, list[tuple[str, str]]] = {}
     for r in rows:

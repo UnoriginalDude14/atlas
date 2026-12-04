@@ -16,16 +16,16 @@ from pathlib import Path
 HOME = Path.home()
 
 TASKS = [
-    ("trello_setup.py", "cally/Ai/ecole/Efrei/projets fils rouge/scripts/trello_setup.py"),
-    ("atlas.example.toml", "cally/Ai/projet/atlas/atlas.example.toml"),
-    ("cahier-des-charges.md", "cally/Ai/projet/Games/PACT/cahier-des-charges.md"),
-    ("profil-uriel-export-openai.md", "cally/Ai/agent/profil-uriel-export-openai.md"),
-    ("schema.prisma", "cally/Ai/projet/Aegis/prisma/schema.prisma"),
+    ("trello_setup.py", "cally/AI/ECOLE/Efrei/projets fils rouge/scripts/trello_setup.py"),
+    ("atlas.example.toml", "cally/AI/PROJETS/atlas/atlas.example.toml"),
+    ("cahier-des-charges.md", "cally/AI/PROJETS/Games/PACT/cahier-des-charges.md"),
+    ("profil-uriel-export-openai.md", "cally/AI/AGENT/profil-uriel-export-openai.md"),
+    ("schema.prisma", "cally/AI/PROJETS/Aegis/prisma/schema.prisma"),
 ]
 
 MAPS = [
-    "cally/Ai/projet/Aegis",
-    "cally/Ai/projet/Games/PACT",
+    "cally/AI/PROJETS/Aegis",
+    "cally/AI/PROJETS/Games/PACT",
 ]
 
 
@@ -61,7 +61,7 @@ def main() -> None:
 
     # Content: Atlas cannot do it; measure scoping vs whole-home rg.
     th, rh = run(["rg", "-l", "DeepSeek", str(HOME)], timeout=300)
-    tp, rp = run(["rg", "-l", "DeepSeek", str(HOME / "cally/Ai/projet/Aegis"),
+    tp, rp = run(["rg", "-l", "DeepSeek", str(HOME / "cally/AI/PROJETS/Aegis"),
                   "--glob", "!node_modules"], timeout=120)
     print(f"content 'DeepSeek': rg ~ {th:.0f}ms ({len(rh.stdout.splitlines())} files) · "
           f"rg Aegis {tp:.0f}ms ({len(rp.stdout.splitlines())} files)")

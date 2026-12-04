@@ -12,3 +12,5 @@ bench/runs/
 bench/tasks.local/
 bench/coldcheck.local.json
 .atlas/
+
+bench/tokens.local/
