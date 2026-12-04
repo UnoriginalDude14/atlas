@@ -15,6 +15,8 @@ import time
 import tomllib
 from pathlib import Path
 
+from . import config as cfgmod
+from . import peek as peekmod
 from .paths import like_prefix, under
 from .tokens import est
 
@@ -62,32 +64,29 @@ def _git(path: Path, *args: str) -> str:
         return ""
 
 
-def _title(p: Path) -> str:
-    try:
-        with p.open(errors="replace") as fh:
-            for _ in range(8):
-                line = fh.readline().strip()
-                if line and not line.startswith("---"):
-                    return line.lstrip("# ").strip()[:90]
-    except OSError:
-        pass
+def _text(p: Path, cfg: dict | None) -> str:
+    """Every brief read goes through the gated primitive (symlink/deny/secret)."""
+    return peekmod.read_safe(p, cfg) or ""
+
+
+def _title(p: Path, cfg: dict | None = None) -> str:
+    for line in _text(p, cfg).splitlines()[:8]:
+        line = line.strip()
+        if line and not line.startswith("---"):
+            return line.lstrip("# ").strip()[:90]
     return ""
 
 
-def _first_prose(p: Path, limit: int = 20) -> str:
-    try:
-        with p.open(errors="replace") as fh:
-            for _ in range(limit):
-                line = fh.readline().strip()
-                if (line and not line.startswith(("#", ">", "---", "![", "|", "*"))
-                        and not line.startswith("- [")):
-                    return line[:120]
-    except OSError:
-        pass
+def _first_prose(p: Path, limit: int = 20, cfg: dict | None = None) -> str:
+    for line in _text(p, cfg).splitlines()[:limit]:
+        line = line.strip()
+        if (line and not line.startswith(("#", ">", "---", "![", "|", "*"))
+                and not line.startswith("- [")):
+            return line[:120]
     return ""
 
 
-def _manifest_deps(root: Path) -> list[str]:
+def _manifest_deps(root: Path, cfg: dict | None = None) -> list[str]:
     out: list[str] = []
 
     def add(name: str) -> None:
@@ -98,7 +97,7 @@ def _manifest_deps(root: Path) -> list[str]:
     pkg = root / "package.json"
     if pkg.is_file():
         try:
-            data = json.loads(pkg.read_text(errors="replace"))
+            data = json.loads(_text(pkg, cfg))
             for section in ("dependencies", "devDependencies"):
                 for name in data.get(section) or {}:
                     add(name)
@@ -107,7 +106,7 @@ def _manifest_deps(root: Path) -> list[str]:
     py = root / "pyproject.toml"
     if py.is_file():
         try:
-            data = tomllib.loads(py.read_text(errors="replace"))
+            data = tomllib.loads(_text(py, cfg))
             for spec in (data.get("project", {}).get("dependencies") or []):
                 add(re.split(r"[<>=!~;\[ ]", spec)[0])
         except (OSError, ValueError):
@@ -115,7 +114,7 @@ def _manifest_deps(root: Path) -> list[str]:
     req = root / "requirements.txt"
     if req.is_file():
         try:
-            for line in req.read_text(errors="replace").splitlines():
+            for line in _text(req, cfg).splitlines():
                 line = line.strip()
                 if line and not line.startswith(("#", "-")):
                     add(re.split(r"[<>=!~;\[ ]", line)[0])
@@ -125,7 +124,7 @@ def _manifest_deps(root: Path) -> list[str]:
     if cargo.is_file():
         try:
             in_deps = False
-            for line in cargo.read_text(errors="replace").splitlines():
+            for line in _text(cargo, cfg).splitlines():
                 line = line.strip()
                 if line.startswith("["):
                     in_deps = line == "[dependencies]"
@@ -153,13 +152,10 @@ def _rank_deps(deps: list[str]) -> list[str]:
     return (head + tail)[:10]
 
 
-def _uses(paths: list[Path]) -> list[str]:
+def _uses(paths: list[Path], cfg: dict | None = None) -> list[str]:
     seen: dict[str, int] = {}
     for p in paths:
-        try:
-            text = p.read_text(errors="replace")[:20000]
-        except OSError:
-            continue
+        text = _text(p, cfg)[:20000]
         for m in IMPORT_RE.finditer(text):
             name = m.group(1)
             if name not in NOISE and not name.startswith("_"):
@@ -179,7 +175,9 @@ def _ago(ts: float) -> str:
     return "just now"
 
 
-def brief(conn, target: str | Path, budget: int = 450) -> str:
+def brief(conn, target: str | Path, budget: int = 450,
+          cfg: dict | None = None) -> str:
+    cfg = cfg if cfg is not None else cfgmod.load()
     target = Path(target).expanduser().resolve()
     row = _dir_row(conn, target)
     if row is None:
@@ -261,15 +259,15 @@ def brief(conn, target: str | Path, budget: int = 450) -> str:
     if docs:
         lines.append("docs: " + ", ".join(docs[:4]))
         for name in docs[:2]:
-            title = _title(Path(root) / name)
+            title = _title(Path(root) / name, cfg)
             if title:
                 lines.append(f"  {name}: {title}")
-        about = _first_prose(Path(root) / docs[0])
+        about = _first_prose(Path(root) / docs[0], cfg=cfg)
         if about:
             lines.append("about: " + about)
         for st_name in docs:
             if st_name.lower().startswith(("status", "todo")):
-                state = _first_prose(Path(root) / st_name)
+                state = _first_prose(Path(root) / st_name, cfg=cfg)
                 if state:
                     lines.append("state: " + state)
                 break
@@ -279,10 +277,10 @@ def brief(conn, target: str | Path, budget: int = 450) -> str:
         lines.append("layout: " + " | ".join(f"{n} {c}" for n, c in top))
     if langs:
         lines.append("lang: " + " · ".join(langs))
-    uses = _uses([Path(root) / e for e in entries[:5] if (Path(root) / e).is_file()])
+    uses = _uses([Path(root) / e for e in entries[:5] if (Path(root) / e).is_file()], cfg)
     if uses:
         lines.append("uses: " + ", ".join(uses))
-    deps = _manifest_deps(Path(root))
+    deps = _manifest_deps(Path(root), cfg)
     if deps:
         lines.append("deps: " + ", ".join(deps))
     branch = _git(Path(root), "rev-parse", "--abbrev-ref", "HEAD")

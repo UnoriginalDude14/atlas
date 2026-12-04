@@ -9,6 +9,7 @@ No git FTS rebuild, no full rollup: a few seconds on 60k files, zero when idle.
 
 from __future__ import annotations
 
+import fcntl
 import os
 import stat
 import time
@@ -19,7 +20,27 @@ from .indexer import ensure_dir, iter_files
 from .paths import like_prefix, under as under_path
 
 
+def _acquire_lock():
+    """One burst at a time: timer, manual run and `recent --fresh` must not race."""
+    p = Path(str(cfgmod.data_path()) + ".reconcile.lock")
+    fh = open(p, "a+")
+    try:
+        fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        fh.close()
+        return None
+    try:
+        os.chmod(p, 0o600)
+    except OSError:
+        pass
+    return fh
+
+
 def reconcile(conn, cfg: dict, roots: list[Path] | None = None) -> dict:
+    lock = _acquire_lock()
+    if lock is None:
+        return {"skipped": "another reconcile is running", "walked": 0,
+                "added": 0, "changed": 0, "deleted": 0, "seconds": 0.0}
     t0 = time.perf_counter()
     roots = [Path(r).expanduser() for r in (roots or cfgmod.roots(cfg))]
     prefixes = [under_path(str(r)) for r in roots]
@@ -142,6 +163,7 @@ def reconcile(conn, cfg: dict, roots: list[Path] | None = None) -> dict:
             (did,),
         )
     conn.commit()
+    lock.close()
     return {
         "walked": len(seen), "added": len(added), "changed": len(changed),
         "deleted": len(deleted), "seconds": round(time.perf_counter() - t0, 2),

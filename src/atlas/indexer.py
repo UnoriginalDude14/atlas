@@ -44,6 +44,10 @@ def iter_files(root: Path, cfg: dict) -> Iterable[Path]:
                     p = dp / rel
                     if p.is_symlink() or not p.exists():
                         continue
+                    # git ls-files bypasses os.walk: apply the same gates here,
+                    # or a tracked .env walks straight into the index.
+                    if denied(p) or excluded(p):
+                        continue
                     yield p
                 dirnames[:] = []
                 continue

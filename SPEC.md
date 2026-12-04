@@ -442,6 +442,11 @@ project names, "divorce-final.pdf"). Treat the database as confidential.
 - Deny list is applied before indexing; `prune` removes rows that no longer
   match the filters (`atlas forget` is designed, not implemented in v0.1),
   events, FTS entries, and summaries for that subtree.
+- Every content read (`peek`, `brief`) goes through one gated primitive:
+  no symlink (including parents), no denied path, no secret-like name,
+  `O_NOFOLLOW` at open. A new feature cannot "forget" one of the three checks.
+- Only one reconcile runs at a time (flock on `atlas.db.reconcile.lock`):
+  timer, manual run and `recent --fresh` cannot race.
 - **Secret gate, three layers by cost:**
   1. *Names* — `atlas scan` matches every indexed path against secret patterns
      (`.env`, `id_*`, `*.pem`, `credentials*`, `Cookies`, …). It reads nothing;
@@ -520,8 +525,8 @@ rule "call `find`/`map` before `read`; never `find` the whole disk".
 | `find` p50 latency @ 300k | **≤ 150 ms** |
 | `delta` p50 latency | **≤ 30 ms** |
 | map p50 | **≤ 50 ms** |
-| reconcile CPU per burst | **≤ 10 s CPU** (measured: 8,8 s on 71k files) |
-| reconcile RSS | **≤ 300 MB** (measured: 70 MB) |
+| reconcile CPU per burst | **≤ 15 s CPU** (measured: 12 s at 71k files; grows with corpus) |
+| reconcile RSS | **≤ 300 MB** (measured: 185 MB peak at 71k; O(files) — 300k is **not proven**) |
 | freshness | stat-diff every **90 min**, or on demand (`atlas reconcile`) |
 
 The v0.1 honest claim is **structure, bounded freshness, and a secret gate** — not

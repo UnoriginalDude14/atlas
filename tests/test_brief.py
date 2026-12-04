@@ -39,6 +39,21 @@ def test_brief_ranks_frameworks_before_types(tmp_path):
     assert deps.index("next") < deps.index("@types/x")
 
 
+def test_brief_refuses_symlinked_readme(tmp_path):
+    conn = init(tmp_path / "a.db")
+    root = tmp_path / "leak"
+    root.mkdir()
+    (root / "README.md").write_text("# Leak\n\nharmless\n")
+    (root / "main.py").write_text("x = 1\n")
+    rmod.reconcile(conn, CFG, [root])
+    secret = tmp_path / "secret.txt"
+    secret.write_text("DUMMY-SECRET-MARKER\n")
+    (root / "README.md").unlink()
+    (root / "README.md").symlink_to(secret)
+    out = briefmod.brief(conn, root)
+    assert "DUMMY" not in out
+
+
 def test_brief_unknown_dir(tmp_path):
     conn = init(tmp_path / "a.db")
     out = briefmod.brief(conn, tmp_path / "nope")

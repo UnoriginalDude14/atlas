@@ -146,7 +146,7 @@ def cmd_recent(args) -> int:
 def cmd_brief(args) -> int:
     cfg, conn = _load(args)
     target = Path(args.path).expanduser() if args.path else Path.cwd()
-    text = briefmod.brief(conn, target, args.budget)
+    text = briefmod.brief(conn, target, args.budget, cfg)
     print(text)
     print(f"(tokens: {est(text)})")
     return 0

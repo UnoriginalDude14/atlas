@@ -91,7 +91,7 @@ def brief(path: str = "", budget: int = 450) -> str:
     """
     conn = _conn()
     try:
-        return briefmod.brief(conn, path or ".", budget)
+        return briefmod.brief(conn, path or ".", budget, cfgmod.load())
     finally:
         conn.close()
 

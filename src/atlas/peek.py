@@ -19,6 +19,29 @@ def _has_symlink(p: Path) -> bool:
     return any(q.is_symlink() for q in (p, *p.parents) if q != q.parent)
 
 
+def read_safe(path: str | Path, cfg: dict | None = None) -> str | None:
+    """One gated read primitive: no symlink, no denied path, no secret name.
+
+    Returns None when the file is off-limits or unreadable, so callers cannot
+    forget one of the three checks.
+    """
+    p = Path(path).expanduser()
+    if _has_symlink(p):
+        return None
+    if cfg is not None:
+        _, denied = cfgmod.filters(cfg)
+        if denied(p):
+            return None
+    if secrets.classify(p) is not None:
+        return None
+    try:
+        fd = os.open(p, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+    except OSError:
+        return None
+    with os.fdopen(fd, "r", errors="replace") as fh:
+        return fh.read()
+
+
 def peek(path: str, lines: int = 15, conn=None, cfg: dict | None = None,
          tool: str = "peek") -> str:
     p = Path(path).expanduser()
