@@ -9,8 +9,10 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import time
+import tomllib
 from pathlib import Path
 
 from .paths import like_prefix, under
@@ -18,9 +20,20 @@ from .tokens import est
 
 ENTRY = {
     "main.py", "app.py", "cli.py", "server.py", "manage.py", "principal.py",
-    "main.rs", "main.go", "program.cs", "index.js", "index.ts", "app.js",
-    "app.tsx", "app.jsx", "main.ts", "index.html",
+    "main.rs", "main.go", "program.cs", "startup.cs", "index.js", "index.ts",
+    "app.js", "app.tsx", "app.jsx", "main.ts", "index.html",
 }
+NOISE = {
+    "os", "sys", "re", "json", "pathlib", "typing", "time", "subprocess",
+    "shutil", "argparse", "math", "datetime", "collections", "dataclasses",
+    "itertools", "functools", "logging", "tempfile", "textwrap",
+    "__future__", "unittest", "pytest", "random", "hashlib", "socket",
+    "signal", "threading", "multiprocessing", "asyncio", "glob", "csv", "io",
+    "struct", "platform", "ctypes", "tkinter", "urllib", "http", "base64",
+    "zlib", "tarfile", "zipfile", "xml", "html", "warnings", "traceback",
+}
+IMPORT_RE = re.compile(r"^\s*(?:from|import)\s+([A-Za-z_]\w*)", re.M)
+REQUIRE_RE = re.compile(r"require\(\s*['\"]([^'\"]+)")
 LANG = {
     "py": "python", "cs": "c#", "ts": "typescript", "tsx": "tsx", "js": "javascript",
     "jsx": "jsx", "rs": "rust", "go": "go", "java": "java", "cpp": "c++",
@@ -59,6 +72,103 @@ def _title(p: Path) -> str:
     except OSError:
         pass
     return ""
+
+
+def _first_prose(p: Path, limit: int = 20) -> str:
+    try:
+        with p.open(errors="replace") as fh:
+            for _ in range(limit):
+                line = fh.readline().strip()
+                if (line and not line.startswith(("#", ">", "---", "![", "|", "*"))
+                        and not line.startswith("- [")):
+                    return line[:120]
+    except OSError:
+        pass
+    return ""
+
+
+def _manifest_deps(root: Path) -> list[str]:
+    out: list[str] = []
+
+    def add(name: str) -> None:
+        name = name.strip().strip(",")
+        if name and name not in out:
+            out.append(name)
+
+    pkg = root / "package.json"
+    if pkg.is_file():
+        try:
+            data = json.loads(pkg.read_text(errors="replace"))
+            for section in ("dependencies", "devDependencies"):
+                for name in data.get(section) or {}:
+                    add(name)
+        except (OSError, ValueError):
+            pass
+    py = root / "pyproject.toml"
+    if py.is_file():
+        try:
+            data = tomllib.loads(py.read_text(errors="replace"))
+            for spec in (data.get("project", {}).get("dependencies") or []):
+                add(re.split(r"[<>=!~;\[ ]", spec)[0])
+        except (OSError, ValueError):
+            pass
+    req = root / "requirements.txt"
+    if req.is_file():
+        try:
+            for line in req.read_text(errors="replace").splitlines():
+                line = line.strip()
+                if line and not line.startswith(("#", "-")):
+                    add(re.split(r"[<>=!~;\[ ]", line)[0])
+        except OSError:
+            pass
+    cargo = root / "Cargo.toml"
+    if cargo.is_file():
+        try:
+            in_deps = False
+            for line in cargo.read_text(errors="replace").splitlines():
+                line = line.strip()
+                if line.startswith("["):
+                    in_deps = line == "[dependencies]"
+                elif in_deps and "=" in line:
+                    add(line.split("=")[0])
+        except OSError:
+            pass
+    return _rank_deps(out)
+
+
+PRIORITY = (
+    "next", "react", "vue", "nuxt", "svelte", "express", "nestjs", "prisma",
+    "tailwind", "vite", "fastapi", "django", "flask", "torch", "transformers",
+    "sqlalchemy", "pydantic", "mcp", "watchdog", "playwright", "electron",
+    "tauri", "three",
+)
+
+
+def _rank_deps(deps: list[str]) -> list[str]:
+    """Frameworks first: a brief that lists @types before `next` is useless."""
+    head, tail = [], []
+    for d in deps:
+        low = d.lower()
+        (head if any(p in low for p in PRIORITY) else tail).append(d)
+    return (head + tail)[:10]
+
+
+def _uses(paths: list[Path]) -> list[str]:
+    seen: dict[str, int] = {}
+    for p in paths:
+        try:
+            text = p.read_text(errors="replace")[:20000]
+        except OSError:
+            continue
+        for m in IMPORT_RE.finditer(text):
+            name = m.group(1)
+            if name not in NOISE and not name.startswith("_"):
+                seen[name] = seen.get(name, 0) + 1
+        for m in REQUIRE_RE.finditer(text):
+            name = m.group(1).split("/")[0]
+            if not name.startswith("."):
+                seen[name] = seen.get(name, 0) + 1
+    return [n for n, _ in sorted(seen.items(), key=lambda x: -x[1])[:6]]
 
 
 def _ago(ts: float) -> str:
@@ -154,21 +264,27 @@ def brief(conn, target: str | Path, budget: int = 450) -> str:
             title = _title(Path(root) / name)
             if title:
                 lines.append(f"  {name}: {title}")
+        about = _first_prose(Path(root) / docs[0])
+        if about:
+            lines.append("about: " + about)
+        for st_name in docs:
+            if st_name.lower().startswith(("status", "todo")):
+                state = _first_prose(Path(root) / st_name)
+                if state:
+                    lines.append("state: " + state)
+                break
     if entries:
         lines.append("entry: " + ", ".join(entries[:5]))
     if top:
         lines.append("layout: " + " | ".join(f"{n} {c}" for n, c in top))
     if langs:
         lines.append("lang: " + " · ".join(langs))
-    pkg = Path(root) / "package.json"
-    if pkg.is_file():
-        try:
-            data = json.loads(pkg.read_text(errors="replace"))
-            deps = list(data.get("dependencies") or {}) + list(data.get("devDependencies") or {})
-            if deps:
-                lines.append("deps: " + ", ".join(deps[:8]))
-        except (OSError, ValueError):
-            pass
+    uses = _uses([Path(root) / e for e in entries[:5] if (Path(root) / e).is_file()])
+    if uses:
+        lines.append("uses: " + ", ".join(uses))
+    deps = _manifest_deps(Path(root))
+    if deps:
+        lines.append("deps: " + ", ".join(deps))
     branch = _git(Path(root), "rev-parse", "--abbrev-ref", "HEAD")
     if branch:
         dirty = _git(Path(root), "status", "--porcelain")

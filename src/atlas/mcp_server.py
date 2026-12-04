@@ -7,6 +7,7 @@ Tool names are unprefixed because the client already namespaces them by server
 
 from __future__ import annotations
 
+from . import brief as briefmod
 from . import config as cfgmod
 from . import db as dbmod
 from . import delta as deltamod
@@ -76,6 +77,21 @@ def delta(cursor: str = "mcp", cap: int = 8) -> str:
     conn = _conn()
     try:
         return deltamod.get_delta(conn, cursor, cap) or "(no changes)"
+    finally:
+        conn.close()
+
+
+@server.tool()
+def brief(path: str = "", budget: int = 450) -> str:
+    """One-call project briefing: what it is, where to start, what changed.
+
+    Returns docs, entry points, layout, languages, dependencies, git state and
+    recent files, capped at ~450 estimated tokens. Use this first when resuming
+    a project instead of reading its README.
+    """
+    conn = _conn()
+    try:
+        return briefmod.brief(conn, path or ".", budget)
     finally:
         conn.close()
 

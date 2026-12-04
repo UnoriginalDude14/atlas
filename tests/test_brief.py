@@ -24,6 +24,21 @@ def test_brief_names_project_and_entry(tmp_path):
     assert "last activity" in out
 
 
+def test_brief_ranks_frameworks_before_types(tmp_path):
+    conn = init(tmp_path / "a.db")
+    root = tmp_path / "web"
+    root.mkdir()
+    (root / "package.json").write_text(
+        '{"dependencies": {"@types/x": "1", "next": "1", "react": "1"}}'
+    )
+    (root / "README.md").write_text("# Web\n\nA thing.\n")
+    (root / "main.ts").write_text("import React from 'react'\n")
+    rmod.reconcile(conn, CFG, [root])
+    out = briefmod.brief(conn, root)
+    deps = [line for line in out.splitlines() if line.startswith("deps:")][0]
+    assert deps.index("next") < deps.index("@types/x")
+
+
 def test_brief_unknown_dir(tmp_path):
     conn = init(tmp_path / "a.db")
     out = briefmod.brief(conn, tmp_path / "nope")

@@ -1,0 +1,97 @@
+{
+  "arm": "a",
+  "model": "mimo-v2.6-pro",
+  "at": "20261204T133126",
+  "results": [
+    {
+      "id": 1,
+      "type": "brief",
+      "calls": 3,
+      "prompt_tokens": 3493,
+      "completion_tokens": 787,
+      "ok": true,
+      "answer": "**Ce que c'est** : **MEDIACITY \u2014 CityLens**, projet universitaire"
+    },
+    {
+      "id": 2,
+      "type": "brief",
+      "calls": 4,
+      "prompt_tokens": 9158,
+      "completion_tokens": 826,
+      "ok": true,
+      "answer": "**Aegis** est un hub personnel de progression en cybers\u00e9curit\u00e9 (single-admin, 100 % local) : notes chiffr\u00e9es (PDF/DOCX\u2026), QCM, flashcards (FSRS), tests, r\u00e9sum\u00e9s IA, banque de questions, suivi HTB/TryHackMe, flux RSS cybersec, mini-lab QEMU avec console xterm.js, et stats. App web Next.js 16 (App Router), TypeScript, React 19, Tailwind v4, Prisma + SQLite, auth JWT (jose) + scrypt, IA via DeepSeek, r\u00e9vision espac\u00e9e ts-fsrs, lab QEMU/Alpine. Lancement : `npm run dev` (+ moteur lab `node lab-engine.mjs` sur le port 3789 pour la page /lab).\n\n**Fichiers \u00e0 ouvrir en premier :**\n1. `README.md` + `AGENTS.md` \u2014 reprise du contexte\n2. `prisma/schema.prisma` \u2014 mod\u00e8le de donn\u00e9es (\u00e0 confirmer, dossier `prisma/` pr\u00e9sent)\n3. `src/lib/db.ts`, `src/lib/auth.ts`, `src/lib/chiffrement.ts` \u2014 socle (DB, session JWT, AES-256-GCM)\n4. `src/lib/ia/generer.ts`"
+    },
+    {
+      "id": 3,
+      "type": "brief",
+      "calls": 6,
+      "prompt_tokens": 10340,
+      "completion_tokens": 1223,
+      "ok": true,
+      "answer": "**AegisStudy (AEGIS)** est une application web **locale mono-utilisateur d'\u00e9tude** (\u00ab tableau de bord pour \u00e9tudier \u00bb) : on y importe ses cours (PDF/DOCX/TXT) et annales, puis on s'entra\u00eene avec flashcards, QCM, tests (mode examen chrono + correction de copie papier par IA), un chat d'explication ancr\u00e9 dans les cours, et on obtient stats, carte d'apprentissage et recommandations de r\u00e9vision. Boucle : Sources \u2192 Apprendre \u2192 S'entra\u00eener \u2192 Mesurer \u2192 Diagnostiquer \u2192 Recommander. Le code est en fran\u00e7ais (routes, composants), l'IA passe par une API compatible OpenAI (DeepSeek/OpenRouter/Ollama) via `.env`, cl\u00e9 c\u00f4t\u00e9 serveur. D\u00e9marrage"
+    },
+    {
+      "id": 4,
+      "type": "brief",
+      "calls": 3,
+      "prompt_tokens": 8732,
+      "completion_tokens": 700,
+      "ok": true,
+      "answer": "ARGUS est un **veilleur de sessions de jeu** : il d\u00e9tecte le lancement d'un jeu, enregistre les capteurs (CPU/GPU/RAM : temp\u00e9ratures, charges, fr\u00e9quences, puissances) \u00e0 1 Hz dans une base SQLite, puis g\u00e9n\u00e8re un rapport de session ; un HUD en surcouche affiche les m\u00e9triques en direct pendant la partie. Deux impl\u00e9mentations : `linux/` = version active (le vrai code \u00e0 faire vivre), `src/` = ancienne version Windows (C#) conserv\u00e9e non maintenue. Contraintes cl\u00e9s : < 1 % CPU, tout r\u00e9versible, c\u0153ur d\u00e9terministe (IA future en lecture seule). Actuellement en V0.1 (enregistreur + rapport + HUD), la suite (graphiques, tray, profils, FPS, assistant Ollama) est dans la roadmap.\n\nSTACK: Linux = Python 3.10+ / GTK3 + PyG"
+    },
+    {
+      "id": 5,
+      "type": "brief",
+      "calls": 5,
+      "prompt_tokens": 7525,
+      "completion_tokens": 882,
+      "ok": true,
+      "answer": "**R\u00e9sum\u00e9** \u2014 **Atlas** est un outil CLI + serveur **MCP** (pour agents LLM) qui indexe ton disque dans une base **SQLite locale** et r\u00e9pond \u00e0 5 questions \u00ab pas ch\u00e8res en tokens \u00bb : `map` (vue terrain sous budget de tokens), `brief`, `find` (chemins class\u00e9s, jamais de contenu), `delta` (changements depuis le dernier tour), `peek` (r\u00e9sum\u00e9 extractif), plus `places`, `scan`/`audit` (anti-secrets), `reconcile` (timer systemd), watcher optionnel. Local-first, pas de r\u00e9seau, respecte `.gitignore`, secrets refus\u00e9s par d\u00e9faut. v0.1 fonctionnelle, 36 tests ; jamais test\u00e9 sur Windows. Suite : watcher Windows, `atlas grep`, re-run \u00e0 froid.\n\nSTACK: Python \u22653.11 (paquet `atlas-fs`, build hatchling/uv), deps `mcp>=2.0` + `watchdog>=4.0`, SQLite (via `src/atlas/schema.sql`), pytest, systemd timer, config TOML (`atlas.example.toml`)\n\nFICHIERS: d'abord `README.md` + `SPEC.md` (recontexte), puis `src/atlas/cli.py` (point d'entr\u00e9e `atlas"
+    },
+    {
+      "id": 6,
+      "type": "brief",
+      "calls": 3,
+      "prompt_tokens": 2749,
+      "completion_tokens": 506,
+      "ok": true,
+      "answer": "Ce d\u00e9p\u00f4t n'est pas une application : c'est un **GitHub Profile README** \u2014 un d\u00e9p\u00f4t dont le seul fichier `README.md` est affich\u00e9 comme page de profil GitHub (nomm\u00e9 d'apr\u00e8s le compte `UnoriginalDude14`). Il sert de carte de visite / portfolio : pr\u00e9sentation d'Uriel Ayayi (\u00e9tudiant cybers\u00e9curit\u00e9 \u00e0 EFREI, \u00e0 la recherche d'une alternance), tableau des projets (AEGIS, Atlas, NERV, End Valley, BallFight, PACT), historique de contributions upstream (13 PR merg\u00e9es sur `workless`), parcours, langues et contact.\n\nIl n'y a **aucun code source, ni package.json, ni configuration de build** \u2014 un seul commit (`profile: add README`), uniquement du Markdown statique. Rien \u00e0 installer ni \u00e0 ex\u00e9cuter.\n\nSTACK: Markdown (README de profil GitHub, statique, sans build ni d\u00e9pendances)\n\nFICHIERS: README.md (seul fichier du d\u00e9p\u00f4t \u2014 tout le contenu est l\u00e0, \u00e0 commencer par le tableau \"Things I built\" lignes 9-23)"
+    },
+    {
+      "id": 7,
+      "type": "brief",
+      "calls": 6,
+      "prompt_tokens": 12802,
+      "completion_tokens": 946,
+      "ok": true,
+      "answer": "**IRIS** \u2014 projet de bureau \u00ab remote control \u00bb : pilote le PC (Linux/Wayland) depuis le t\u00e9l\u00e9phone via une **PWA locale** (HTML/JS vanilla) servie par un serveur **Python (aiohttp)** sur le LAN. Le t\u00e9l\u00e9phone agit comme trackpad tactile, clavier et dict\u00e9e vocale ; les \u00e9v\u00e9nements sont inject\u00e9s c\u00f4t\u00e9 PC via **evdev/UInput** (`/dev/uinput`), avec appairage par QR code + token et **TLS auto-sign\u00e9** (n\u00e9cessaire pour `getUserMedia`). Sans compte, sans cloud, tout reste en r\u00e9seau local (milestone M0, spec testable : setup < 2 min, latence < 40 ms, frappe FR exacte via presse-papier).\n\nOutils : `uv` (gestion env), `hatchling` (build), `pytest` + `pytest-asyncio` (tests).\n\nFichiers \u00e0 ouvrir en premier :\n1. `README.md` \u2014 d\u00e9marrage rapide (`uv sync && uv run iris`, `iris doctor`).\n2. `SPEC.md` \u2014 architecture, th\u00e8ses/non-go"
+    },
+    {
+      "id": 8,
+      "type": "brief",
+      "calls": 4,
+      "prompt_tokens": 5054,
+      "completion_tokens": 878,
+      "ok": true,
+      "answer": "**MyRatings** est une application de bureau locale (100 % offline) pour noter et cataloguer **mangas, jeux et musique** : notes, avis, m\u00e9tadonn\u00e9es, couvertures, recherche musicale (int\u00e9gration Spotify Web API), reconnaissance vocale c\u00f4t\u00e9 UI.\n\n- **Backend Python** : `app.py` sert le frontend via un petit serveur HTTP local (`http.server`), `api.py` expose la classe `Api` (routes `/api/...`), `storage.py` = CRUD SQLite mangas/jeux, `music_storage.py` = CRUD SQLite morceaux/albums/artistes, `spotify_api.py` = appel Spotify, donn\u00e9es dans `data/myratings.db` + images dans `covers/`/`images/`.\n- **Frontend React 19 + Vite 8 + Tailwind + Framer Motion** dans `ui/` : pages MainMenu, MangaLibrary/Form, GamesLibrary/Form, MusicLibrary/Search/Grade, AlbumDetail/ArtistDetail, hooks useApi / useSpeechRecognition.\n- Lancement via `app.bat` (ou `app.py`).\n\nSTACK: Python (http.server + SQLite) backend + React 19 / Vite / Tailwind / Framer Motion frontend (dossier `ui/`), int\u00e9gration Spotify Web API, reconnaissance vocale, tout"
+    },
+    {
+      "id": 9,
+      "type": "brief",
+      "calls": 3,
+      "prompt_tokens": 3697,
+      "completion_tokens": 584,
+      "ok": true,
+      "answer": "**R\u00e9sum\u00e9** : Portfolio personnel d'ATAYI Uriel (\u00e9tudiant cybers\u00e9curit\u00e9) \u2014 site **statique sans build** (pas de package.json, pas de bundler), servi tel quel (GitHub Pages ou `python3 -m http.server`). Le contenu est en 8 sections \u00ab chapitres \u00bb sc\u00e9naris\u00e9s, anim\u00e9s au scroll via **GSAP ScrollTrigger**, avec deux sc\u00e8nes **three.js** (WebGL) superpos\u00e9es : une perspective (champ d'\u00e9toiles, sauts hyperspatiaux, trou noir) et une orthographique (blocs projets, explosion de particules, mascotte). Design pixel-art (polices Silkscreen / Pixelify Sans / VT323) embarqu\u00e9es dans `vendor/` \u2014 aucune d\u00e9pendance externe au chargement.\n\nPoints de rep\u00e8re pratiques (d'apr\u00e8s le README) : les projets sont dans `PROJECTS` (en t\u00eate de `js/overlay.js`), les poses de la bo\u00eete dans `POSES`/`POSES_NARROW` (`js/main.js`), vitesse des sauts et densit\u00e9 d'\u00e9toiles dans `js/stage.js`, liens du bas dans `.word-links` (`index.html`). Debug : `?shot=1` fige les"
+    },
+    {
+      "id": 10,
+      "type": "brief",
+      "calls": 3,
+      "prompt_tokens": 3541,
+      "completion_tokens": 655,
+      "ok": true,
+      "answer": "Site personnel/portfolio statique (\u00ab Uriel \u2014 Cybersecurity, Systems, Games \u00bb) : page unique sans build ni CDN, tout est vendored localement (`vendor/` : three.js 0.187, GSAP 3.15 + ScrollTrigger, police DM Sans). R\u00f4le : vitrine \u00e9ditoriale avec un hero 3D anim\u00e9 (trois cubes imbriqu\u00e9s en tiges, g\u00e9n\u00e9r\u00e9s en code dans `scene.js`), des r\u00e9v\u00e9lations au scroll et une barre de nav (`main.js`). Se lance avec `python3 -m http.server 8765` (file:// ne marche pas, `scene.js` est un module ES). `?shot=1` fige les animations pour capture. Contenu \u00e0 remplacer : e-mail `you@example.com`, lien LinkedIn `#`, et les `data-href=\"#\"` de l'index projets.\n\nSTACK: HTML/CSS/JS vanilla, three.js 0.187 + GSAP 3.15/ScrollTrigger (vendored, offline, no build)\nFICHIERS: README.md (reprend"
+    }
+  ]
+}

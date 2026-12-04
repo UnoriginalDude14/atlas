@@ -1,0 +1,97 @@
+{
+  "arm": "c",
+  "model": "mimo-v2.6-pro",
+  "at": "20261204T133424",
+  "results": [
+    {
+      "id": 1,
+      "type": "brief",
+      "calls": 4,
+      "prompt_tokens": 2621,
+      "completion_tokens": 586,
+      "ok": true,
+      "answer": "Projet **DataCity (EFREI Bachelor 3) \u2014 d\u00e9fi Mediacity**, livrable \u00ab **CityLens** \u00bb : une app Android en Kotlin (41 fichiers, composant principal du d\u00e9p\u00f4t) accompagn\u00e9e d'un petit poste desktop (console de mod\u00e9ration web, `desktop/app.js` + `index.html`) et d'une grosse partie `docs/` (30 fichiers : livrables, captures, notes type `console-moderation.md`). Repo git propre, branche `mobile`, derni\u00e8re activit\u00e9 il y a 2 jours. Vue d'ensemble : `README.md` (structure, calendrier, app Android v0.2.0"
+    },
+    {
+      "id": 2,
+      "type": "brief",
+      "calls": 4,
+      "prompt_tokens": 3070,
+      "completion_tokens": 700,
+      "ok": true,
+      "answer": "**R\u00e9sum\u00e9 du projet (reprise apr\u00e8s ~17 jours d'inactivit\u00e9, 41 fichiers non commit\u00e9s sur `main`)**\n\n**R\u00f4le :** \u00ab Aegis \u00bb est une application web Next.js (App Router, dossier `src/app`), avec une forte composante visuelle 3D (composant `SerpentsAegis.tsx`, probablement une sc\u00e8ne Three.js de serpents) et une couche base de donn\u00e9es via Prisma. Lancement via `demarrer-aegis.sh` / `.cmd`, logs dans `aegis-dev.log`. Le `README"
+    },
+    {
+      "id": 3,
+      "type": "brief",
+      "calls": 3,
+      "prompt_tokens": 2544,
+      "completion_tokens": 629,
+      "ok": true,
+      "answer": "**AEGISStudy (AEGIS)** est une application web d'\u00e9tude mono-utilisateur, locale, en Next.js (App Router) : g\u00e9n\u00e9ration de contenus d\u00e9riv\u00e9s (flashcards, questions) via IA \u00e0 partir de mati\u00e8res/cours, avec sessions de r\u00e9vision, le tout stock\u00e9 en SQLite via Prisma (portable vers PostgreSQL). Interface React/Typezel + Tailwind, notifications maison, scripts de seed/vidage de base. Derni\u00e8re activit\u00e9 il y a ~83 jours, 1 commit non commit\u00e9 sur `main`.\n\nPour te replonger dedans, ouvre dans l'ordre : `README.md` (la boucle produit, la stack et les d\u00e9cisions de conception document\u00e9es) \u2192 `prisma/schema.prisma` (le mod\u00e8le de donn\u00e9es : mati\u00e8res \u2192 cours \u2192 contenus d\u00e9riv\u00e9s, avec cascades) \u2192 `src/app/layout.tsx` + `package.json` (point d'entr\u00e9e UI et commandes de d\u00e9marrage : `npm run dev`"
+    },
+    {
+      "id": 4,
+      "type": "brief",
+      "calls": 3,
+      "prompt_tokens": 1868,
+      "completion_tokens": 454,
+      "ok": true,
+      "answer": "**ARGUS** \u2014 Veilleur de sessions de jeu : il reste en veille, d\u00e9tecte le lancement d'un jeu, puis enregistre les m\u00e9triques CPU / GPU / RAM par session. Double impl\u00e9mentation : un daemon Python/Linux (`linux/`, c\u0153ur dans `arguslib/`, avec service + scripts shell) et une version C# Windows (`src/Nerv/`, organis\u00e9e en Sessions / Capteurs / Affichage / Stockage / Rapports). Scripts `.cmd`"
+    },
+    {
+      "id": 5,
+      "type": "brief",
+      "calls": 3,
+      "prompt_tokens": 2093,
+      "completion_tokens": 430,
+      "ok": true,
+      "answer": "**C'est quoi :** Atlas est un outil Python local-first (sans r\u00e9seau) qui indexe ton disque dans une base SQLite et sert de \u00ab carte \u00e0 budget de tokens \u00bb aux agents LLM. Il r\u00e9pond \u00e0 5 questions pas ch\u00e8res : `map` (vue terrain sous budget de tokens), `brief`, `find` (chemins class\u00e9s, jamais de contenu), `delta` (changements depuis le dernier tour), `peek` (r\u00e9sum\u00e9 extractif avant ouverture). Bonus : `places`, `scan/audit` (anti-secrets), watcher optionnel, serveur **MCP**, hook Hermes par tour. v0.1 fonctionnel, 36 tests, respecte `.gitignore`, secrets refus\u00e9s par d\u00e9faut.\n\n**\u00c0 ouvrir en premier :**\n1. `README.md` \u2014 \u00e9tat du projet, commandes, install (`uv sync`)\n2. `SPEC.md` \u2014 la spec (modifi\u00e9 il y a ~14h, avec 3 fichiers non commit\u00e9s \u2192 v\u00e9rifie le git)\n3. `src/atlas/cli.py` \u2014 point d'entr\u00e9e, tous les sous-commandes\n4. puis `src/atlas/indexer.py` + `src/atlas/db.py` (c\u0153ur de l'index) et `src/atlas/mcp_server.py` (int\u00e9gration agent)\n\nSTACK"
+    },
+    {
+      "id": 6,
+      "type": "brief",
+      "calls": 3,
+      "prompt_tokens": 1511,
+      "completion_tokens": 334,
+      "ok": true,
+      "answer": "Ce n'est pas un projet logiciel : c'est un d\u00e9p\u00f4t de **profil GitHub** (README de pr\u00e9sentation personnelle). Il contient un seul fichier, `README.md` (54 lignes), structur\u00e9 en sections : pr\u00e9sentation d'Uriel Ayayi (\u00e9tudiant cybers\u00e9curit\u00e9 \u00e0 l'EFREI), \"Things I built\", \"On the bench\", \"Upstream\", \"Background\", \"Languages\", \"Contact\". Branche `main`, \u00e0 jour, sans dette technique \u2014 rien \u00e0 builder, ni d\u00e9pendances, ni code.\n\nSTACK: Markdown (README de profil GitHub uniquement, aucun code / aucune d\u00e9pendance)\nFICHIERS: README.md (seul fichier du d\u00e9p\u00f4t)"
+    },
+    {
+      "id": 7,
+      "type": "brief",
+      "calls": 5,
+      "prompt_tokens": 3735,
+      "completion_tokens": 655,
+      "ok": true,
+      "answer": "IRIS est une application de **pilotage \u00e0 distance de PC depuis un t\u00e9l\u00e9phone** : le t\u00e9l\u00e9phone sert de trackpad tactile, de souris (clics) et de clavier. Architecture client-serveur : un serveur Python (aiohttp + WebSocket, TLS via `certs/`, appairage par QR code avec `qrcode`, injection d'\u00e9v\u00e9nements via `evdev` sur Linux) sert une interface web (`index.html`/`app.js`), avec une app Android native en Kotlin qui consomme la m\u00eame API. Tests en pytest, gestion de paquets avec uv/hatchling. Sp\u00e9cification dans `SPEC.md`. Repo git propre, derni\u00e8re activit\u00e9 il y a 1"
+    },
+    {
+      "id": 8,
+      "type": "brief",
+      "calls": 4,
+      "prompt_tokens": 2859,
+      "completion_tokens": 603,
+      "ok": true,
+      "answer": "Reprise rapide du projet \u2014 2 commandes utilis\u00e9es (`atlas brief`, puis `atlas peek` sur les points d'entr\u00e9e).\n\n**Ce que c'est :** MyRatings est une **application de bureau personnelle** de notation et catalogage de **mangas, jeux et musique**. Le backend est en **Python** : `app.py` sert de shell desktop via **pywebview** (avec fallback HTTP), sert le build React et les images de couverture ; `api.py` expose le REST API (avec proxy MangaDex et int\u00e9gration **Spotify** via `spotify_api.py`/`spotify_config.json`). Les donn\u00e9es sont stock\u00e9es en **SQLite** (`data/myratings.db`, 45 jours d'inactivit\u00e9 \u2014 dernier fichier touch\u00e9). Le frontend est une app **React** (`ui/` avec 15 fichiers JSX), avec `covers/` pour les jaquettes. Un `app.bat` permet le"
+    },
+    {
+      "id": 9,
+      "type": "brief",
+      "calls": 3,
+      "prompt_tokens": 1643,
+      "completion_tokens": 410,
+      "ok": true,
+      "answer": "Portfolio personnel statique d'ATAYI Uriel : site en 5 chapitres, une seule toile WebGL pleine page pilot\u00e9e au scroll. Vanilla JS modulaire (main = boot, stage = sc\u00e8ne Three.js, overlay = contenu/chapitres), animations via GSAP + ScrollTrigger, le tout sans build (pas de package.json) \u2014 ouvrir `index.html` directement.\n\nSTACK: HTML/CSS + JavaScript vanilla, Three.js (WebGL), GSAP + ScrollTrigger, polices woff2 locales, sans bundler\nFICHIERS: README.md, index.html, js/main.js, js/stage.js, js/overlay.js"
+    },
+    {
+      "id": 10,
+      "type": "brief",
+      "calls": 3,
+      "prompt_tokens": 1688,
+      "completion_tokens": 505,
+      "ok": true,
+      "answer": "**R\u00e9sum\u00e9 du projet** : site personnel statique de \u00ab Uriel \u00bb \u2014 trois fichiers \u00e0 plat (`index.html`, `styles.css`, un script JS), **z\u00e9ro d\u00e9pendance externe au chargement** (tout est vendoris\u00e9 dans `vendor/` : 7 fichiers dont 3 polices `.woff2`, donc probablement une lib 3D/animation locale type three.js ou GSAP pour la \u00ab sc\u00e8ne 3D \u00bb mentionn\u00e9e dans le README). Aucun bundler, aucun `package.json` \u2014 on ouvre directement, ou on sert via `python3 -m http.server` sur `http://127.0.0.1:8765/` comme indiqu\u00e9 dans le README. R\u00f4le : vitrine personnelle avec une sc\u00e8ne 3D interactive, contenu \u00e0 personnaliser.\n\n**Par o\u00f9 commencer** :\n1. `README.md` \u2014 lancements, d\u00e9cisions, contenu \u00e0 remplacer (le seul doc du projet)\n2. `index.html` \u2014 structure et contenu r\u00e9el du site\n3. `styles.css` + le script JS \u00e0 c\u00f4t\u00e9 \u2014 logique de"
+    }
+  ]
+}
