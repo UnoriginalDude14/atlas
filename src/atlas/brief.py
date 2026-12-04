@@ -237,7 +237,7 @@ def brief(conn, target: str | Path, budget: int = 450,
         recent.append(f"{rel} ({_ago(r['mtime'])})")
 
     rows = conn.execute(
-        """SELECT id, parent_id, path, file_count FROM dirs
+        """SELECT id, parent_id, path, file_count, summary FROM dirs
            WHERE path = ? OR path LIKE ? ESCAPE '\\'""",
         (root, prefix),
     ).fetchall()
@@ -252,7 +252,7 @@ def brief(conn, target: str | Path, budget: int = 450,
             n += subtree(c["id"])
         return n
 
-    top = sorted(((Path(r["path"]).name + "/", subtree(r["id"]))
+    top = sorted(((Path(r["path"]).name + "/", subtree(r["id"]), r["summary"] or "")
                   for r in kids.get(did, [])), key=lambda x: -x[1])[:4]
 
     langs = []
@@ -287,7 +287,8 @@ def brief(conn, target: str | Path, budget: int = 450,
     if entries:
         lines.append("entry: " + ", ".join(entries[:5]))
     if top:
-        lines.append("layout: " + " | ".join(f"{n} {c}" for n, c in top))
+        lines.append("layout: " + " | ".join(
+            f"{n} {c}" + (f" ({s[:60]})" if s else "") for n, c, s in top))
     if langs:
         lines.append("lang: " + " · ".join(langs))
     uses = _uses([Path(root) / e for e in entries[:5] if (Path(root) / e).is_file()], cfg)

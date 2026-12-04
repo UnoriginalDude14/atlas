@@ -174,7 +174,12 @@ def _upsert(conn, p: Path, cache: dict) -> None:
                  (files.mtime_ns IS NOT NULL AND excluded.mtime_ns IS NOT NULL
                   AND files.mtime_ns = excluded.mtime_ns)
                  OR (files.mtime_ns IS NULL AND files.mtime = excluded.mtime)
-               ) THEN files.summary ELSE NULL END""",
+               ) THEN files.summary ELSE NULL END,
+             content_hash = CASE WHEN files.size = excluded.size AND (
+                 (files.mtime_ns IS NOT NULL AND excluded.mtime_ns IS NOT NULL
+                  AND files.mtime_ns = excluded.mtime_ns)
+                 OR (files.mtime_ns IS NULL AND files.mtime = excluded.mtime)
+               ) THEN files.content_hash ELSE NULL END""",
         (did, p.name, p.suffix.lower().lstrip(".") or None, st.st_size,
          int(st.st_mtime), st.st_mtime_ns,
          (getattr(st, "st_blocks", 0) or 0) * 512 or st.st_size),

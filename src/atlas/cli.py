@@ -10,6 +10,8 @@ from pathlib import Path
 from . import config as cfgmod
 from . import db as dbmod
 from . import delta as deltamod
+from . import dirs as dirsmod
+from . import dupes as dupesmod
 from . import find as findmod
 from . import fresh
 from . import audit as auditmod
@@ -148,6 +150,28 @@ def cmd_recent(args) -> int:
     return 0
 
 
+def cmd_dirs(args) -> int:
+    cfg, conn = _load(args)
+    target = Path(args.path).expanduser() if args.path else Path.cwd()
+    if args.empty:
+        mode = "empty"
+    elif args.junk:
+        mode = "junk"
+    elif args.stale is not None:
+        mode = "stale"
+    else:
+        mode = "list"
+    print(dirsmod.render(conn, target, mode, args.stale or 365, args.limit))
+    return 0
+
+
+def cmd_dupes(args) -> int:
+    cfg, conn = _load(args)
+    res = dupesmod.find_dupes(conn, cfg, args.min_size, args.max_size, args.limit)
+    print(dupesmod.format_dupes(res, args.limit))
+    return 0
+
+
 def cmd_health(args) -> int:
     ok, msg = healthmod.health(args.max_seconds, args.max_rss)
     if not ok or not args.quiet:
@@ -182,6 +206,11 @@ def cmd_reconcile(args) -> int:
 
 def cmd_summarize(args) -> int:
     cfg, conn = _load(args)
+    if getattr(args, "dirs", False):
+        prefix = str(Path(args.in_path).expanduser()) if args.in_path else None
+        n = summod.dirs_summary(conn, cfg, prefix, args.limit)
+        print(f"{n} directory summaries written")
+        return 0
     prefix = str(Path(args.in_path).expanduser()) if args.in_path else None
     where = "f.size <= ?"
     params: list = [args.max_bytes]
@@ -364,6 +393,20 @@ def build_parser() -> argparse.ArgumentParser:
     _config_arg(s)
     s.set_defaults(func=cmd_recent)
 
+    s = sub.add_parser("dirs", help="directory hygiene: list, --empty, --junk, --stale")
+    s.add_argument("path", nargs="?", default="")
+    s.add_argument("--empty", action="store_true")
+    s.add_argument("--junk", action="store_true")
+    s.add_argument("--stale", type=int, default=None, metavar="DAYS")
+    s.add_argument("--limit", type=int, default=30)
+    s.set_defaults(func=cmd_dirs)
+
+    s = sub.add_parser("dupes", help="duplicate files by content (size-first, cached)")
+    s.add_argument("--min-size", type=int, default=1)
+    s.add_argument("--max-size", type=int, default=4 << 30)
+    s.add_argument("--limit", type=int, default=20)
+    s.set_defaults(func=cmd_dupes)
+
     s = sub.add_parser("health", help="guard-rail: did the last burst stay in budget?")
     s.add_argument("--max-seconds", type=float, default=30.0)
     s.add_argument("--max-rss", type=float, default=300.0)
@@ -384,6 +427,8 @@ def build_parser() -> argparse.ArgumentParser:
     s.set_defaults(func=cmd_reconcile)
 
     s = sub.add_parser("summarize", help="fill one-line summaries (reads text heads)")
+    s.add_argument("--dirs", action="store_true",
+                   help="summarise directories from README/INDEX/largest .md")
     s.add_argument("--in", dest="in_path", default=None)
     s.add_argument("--limit", type=int, default=2000)
     s.add_argument("--max-bytes", type=int, default=262144)

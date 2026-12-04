@@ -12,6 +12,8 @@ directory, keeps a local SQLite index, and answers five cheap questions:
 | `atlas find` | ranked paths, never file contents |
 | `atlas delta` | what changed since your last turn (O(change), not O(files)) |
 | `atlas peek` | an extractive summary before you open the file |
+| `atlas dupes` | duplicate files by content: size groups, hashes only on collisions, cached |
+| `atlas dirs --empty --junk --stale N` | deterministic directory hygiene, no guessing |
 | `atlas places` | named roots — `downloads`, `projets`, `factures` |
 
 Local-first. No network. Secrets denied by default. Your repo's `.gitignore` is
@@ -54,6 +56,8 @@ uv run atlas index         # walk the roots
 uv run atlas brief .       # one call: what it is, where to start, what changed
 uv run atlas find invoice  # ranked paths + one-line summaries
 uv run atlas recent        # newest files first
+uv run atlas dupes         # duplicate content, 1.5 GB found on this laptop
+uv run atlas dirs --junk   # .bak/.tmp/desktop.ini… and empty/stale folders
 uv run atlas delta         # what changed since the cursor
 uv run atlas reconcile     # stat-only refresh (also runs on a timer)
 uv run atlas health        # guard-rail: did the last burst stay in budget?

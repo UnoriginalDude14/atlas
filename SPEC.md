@@ -304,6 +304,9 @@ Properties:
 - **Sized** — `--bytes` shows apparent size per directory, plus allocated size
   when the two differ by >1 % (sparse `.raw`/VM images). `total_bytes` alone is
   apparent and lies about disk.
+- **Hygiene is deterministic** — `dupes` groups by size, hashes only collisions,
+  caches on the row and reports lost bytes; `dirs --empty/--junk/--stale` are
+  SQL predicates, never "this looks useless". No deletion, ever.
 - **Cold pruning** — subtrees untouched for >180 d and never accessed collapse
   to a single line by default (`--include-cold` to expand).
 
@@ -485,7 +488,9 @@ project names, "divorce-final.pdf"). Treat the database as confidential.
 | `atlas brief [path]` | ≤ 450 | project briefing: docs, entries, layout, langs, git, recent |
 | `atlas find <query> [--in place] [--ext ...] [--limit 20] [--no-explain]` | ≤ 250 | ranked paths + one-line summary |
 | `atlas recent [--in place] [--since MIN] [--limit N]` | ≤ 200 | newest files first (refreshes the folder) |
-| `atlas summarize [--in PATH] [--limit N]` | — | backfill one-line summaries |
+| `atlas summarize [--in PATH] [--limit N] [--dirs]` | — | backfill one-line summaries (files, or dirs from README/INDEX) |
+| `atlas dupes [--min-size B] [--max-size B] [--limit N]` | — | duplicate sets by content, size-first, cached hashes |
+| `atlas dirs [PATH] [--empty] [--junk] [--stale DAYS]` | — | directory hygiene, deterministic signals only |
 | `atlas peek <path> [--lines 15]` | ≤ 300 | extractive summary (secret-gated) |
 | `atlas scan [--deep]` | — | secret inventory: names, then contents |
 | `atlas audit [--limit 25]` | — | recent reads / refused secret accesses |

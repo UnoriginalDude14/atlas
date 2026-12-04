@@ -164,7 +164,7 @@ def reconcile(conn, cfg: dict, roots: list[Path] | None = None) -> dict:
         size, mtime, ns, alloc = seen[p]
         conn.execute(
             "UPDATE files SET size = ?, mtime = ?, mtime_ns = ?, alloc_bytes = ?, "
-            "summary = NULL WHERE id = ?",
+            "summary = NULL, content_hash = NULL WHERE id = ?",
             (size, mtime, ns, alloc, fid),
         )
         events.append((now, "fs", "write", p, size, mtime))
