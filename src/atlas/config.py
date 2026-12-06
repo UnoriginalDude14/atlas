@@ -33,6 +33,7 @@ DEFAULT_EXCLUDE_GLOBS = [
     "*/.hermes/gateway*", "*/.local/share/atlas*", "*/.hermes",
     "*/.local/state*", "*/.hermes-tmp.*", "*/.goutputstream-*",
     "*/.wine/drive_c/windows*",
+    "*/.config/chromium*", "*/WidevineCdm*", "*/component_crx_cache*",
 ]
 DEFAULT_DENY = [
     "~/.ssh", "~/.gnupg", "~/.secrets", "~/.password-store",

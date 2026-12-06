@@ -57,31 +57,30 @@ def _load(conn, target: str | None = None):
         if d["parent_id"] is not None:
             children.setdefault(d["parent_id"], []).append(d["id"])
 
-    # live aggregates: files table is the truth (watcher keeps it fresh)
+    # Single live aggregation pass: count, bytes, alloc_bytes, max mtime, and
+    # per-extension totals in one SQLite scan instead of two.
     scope, scope_params = ("", ()) if root is None else (
         " WHERE d.path = ? OR d.path LIKE ? ESCAPE '\\'", (root, like_prefix(root)),
     )
     for r in conn.execute(
-        f"""SELECT f.dir_id, COUNT(*) AS n, COALESCE(SUM(f.size),0) AS b,
-                   COALESCE(SUM(f.alloc_bytes),0) AS ab, MAX(f.mtime) AS m
-            FROM files f JOIN dirs d ON d.id = f.dir_id{scope}
-            GROUP BY f.dir_id""",
-        scope_params,
-    ):
-        d = dirs.get(r["dir_id"])
-        if d:
-            d["files"], d["bytes"], d["mtime"] = r["n"], r["b"], r["m"] or 0
-            d["abytes"] = r["ab"]
-    for r in conn.execute(
-        f"""SELECT f.dir_id, COALESCE(f.ext,'?') AS ext, COUNT(*) AS n
+        f"""SELECT f.dir_id, COALESCE(f.ext,'?') AS ext, COUNT(*) AS n,
+                   COALESCE(SUM(f.size),0) AS b,
+                   COALESCE(SUM(f.alloc_bytes),0) AS ab,
+                   MAX(f.mtime) AS m
             FROM files f JOIN dirs d ON d.id = f.dir_id{scope}
             GROUP BY f.dir_id, f.ext""",
         scope_params,
     ):
         d = dirs.get(r["dir_id"])
         if d:
-            d["exts"][r["ext"]] = d["exts"].get(r["ext"], 0) + r["n"]
-            if r["ext"] in CODE_EXTS:
+            d["files"] += r["n"]
+            d["bytes"] += r["b"]
+            d["abytes"] += r["ab"]
+            if (r["m"] or 0) > d["mtime"]:
+                d["mtime"] = r["m"] or 0
+            ext = r["ext"]
+            d["exts"][ext] = d["exts"].get(ext, 0) + r["n"]
+            if ext in CODE_EXTS:
                 d["exts"]["_code"] = d["exts"].get("_code", 0) + r["n"]
 
     # bottom-up: fold children into parents

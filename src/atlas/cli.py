@@ -14,12 +14,14 @@ from . import dirs as dirsmod
 from . import dupes as dupesmod
 from . import find as findmod
 from . import fresh
+from . import grep as grepmod
 from . import audit as auditmod
 from . import health as healthmod
 from . import indexer
 from . import mapgen
 from . import peek as peekmod
 from . import brief as briefmod
+from . import projects as projectsmod
 from . import recent as recentmod
 from . import reconcile as reconmod
 from . import scan as scanmod
@@ -191,6 +193,29 @@ def cmd_brief(args) -> int:
     text = briefmod.brief(conn, target, args.budget, cfg)
     print(text)
     print(f"(tokens: {est(text)})")
+    return 0
+
+
+def cmd_grep(args) -> int:
+    cfg, conn = _load(args)
+    text = grepmod.grep(
+        conn, cfg, args.pattern,
+        in_path=args.in_path, ext=args.ext, budget=args.budget,
+        max_matches=args.limit, case_sensitive=args.case_sensitive,
+        tool="grep",
+    )
+    print(text)
+    _foot(text, args.quiet)
+    return 0
+
+
+def cmd_projects(args) -> int:
+    cfg, conn = _load(args)
+    text = projectsmod.list_projects(
+        conn, cfg, in_path=args.in_path, budget=args.budget, limit=args.limit,
+    )
+    print(text)
+    _foot(text, args.quiet)
     return 0
 
 
@@ -421,6 +446,25 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("path", nargs="?", default="", help="project directory (default: cwd)")
     s.add_argument("--budget", type=int, default=450)
     s.set_defaults(func=cmd_brief)
+
+    s = sub.add_parser("grep", help="secret-gated, token-budgeted content search")
+    s.add_argument("pattern")
+    s.add_argument("--in", dest="in_path", default=None, help="folder or place name")
+    s.add_argument("--ext", default=None)
+    s.add_argument("--budget", type=int, default=600)
+    s.add_argument("--limit", type=int, default=40)
+    s.add_argument("-s", "--case-sensitive", action="store_true")
+    s.add_argument("--quiet", action="store_true")
+    _config_arg(s)
+    s.set_defaults(func=cmd_grep)
+
+    s = sub.add_parser("projects", help="one-call index of detected projects under roots/places")
+    s.add_argument("--in", dest="in_path", default=None, help="folder or place name")
+    s.add_argument("--budget", type=int, default=450)
+    s.add_argument("--limit", type=int, default=25)
+    s.add_argument("--quiet", action="store_true")
+    _config_arg(s)
+    s.set_defaults(func=cmd_projects)
 
     s = sub.add_parser("reconcile", help="stat-only diff with the index (no watcher)")
     s.add_argument("--root", default=None,

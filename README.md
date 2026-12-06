@@ -9,9 +9,11 @@ directory, keeps a local SQLite index, and answers five cheap questions:
 |---|---|
 | `atlas map` | a terrain view under an estimated token budget (default 800); `--bytes` adds apparent + allocated size |
 | `atlas brief` | one call: docs, entry points, layout, langs, deps, git, recent (≤ 450 tok) |
-| `atlas find` | ranked paths, never file contents |
+| `atlas projects` | one-call index of all detected repos/projects with branch, language, and activity |
+| `atlas find` | ranked paths, never file contents (SQL-scoped + frecency ranked) |
+| `atlas grep` | secret-gated, token-budgeted content search (`rg` + Python fallback) |
 | `atlas delta` | what changed since your last turn (O(change), not O(files)) |
-| `atlas peek` | an extractive summary before you open the file |
+| `atlas peek` | extractive summary + line-numbered code symbol outline before opening a file |
 | `atlas dupes` | duplicate files by content: size groups, hashes only on collisions, cached |
 | `atlas dirs --empty --junk --stale N` | deterministic directory hygiene, no guessing |
 | `atlas places` | named roots — `downloads`, `projets`, `factures` |
@@ -28,7 +30,7 @@ allocated size), `brief` (index age + directory summaries), `delta`, `peek`,
 `--dirs`), `prune`, `recent`, `dupes` (size-first, hardlink-aware), `dirs
 --empty/--junk/--stale`, `reconcile` (burst refresh, systemd timer every
 90 min), an optional scoped watcher, the MCP server, the per-turn Hermes hook.
-**65 tests.**
+**72 tests.**
 Windows has never been run: see [WINDOWS-TEST.md](WINDOWS-TEST.md).
 Next: Windows watcher, `atlas grep`, a 300k-file load test.
 
@@ -104,8 +106,8 @@ The index lives at `~/.local/share/atlas/atlas.db` on Linux,
 
 ## MCP server
 
-`atlas mcp` speaks MCP over stdio. Tools: `map`, `brief`, `find`, `peek`,
-`delta`, `recent`, `dupes`, `dirs`, `places`, `status`.
+`atlas mcp` speaks MCP over stdio. Tools: `map`, `brief`, `projects`, `find`,
+`grep`, `peek`, `delta`, `recent`, `dupes`, `dirs`, `places`, `status`.
 
 Hermes:
 
@@ -114,9 +116,9 @@ printf 'y\n' | hermes mcp add atlas --command atlas --args mcp
 ```
 
 Then `/reload-mcp` (or a new session) exposes `mcp_atlas_map`,
-`mcp_atlas_brief`, `mcp_atlas_find`, `mcp_atlas_peek`, `mcp_atlas_delta`,
-`mcp_atlas_recent`, `mcp_atlas_dupes`, `mcp_atlas_dirs`, `mcp_atlas_places`,
-`mcp_atlas_status`.
+`mcp_atlas_brief`, `mcp_atlas_projects`, `mcp_atlas_find`, `mcp_atlas_grep`,
+`mcp_atlas_peek`, `mcp_atlas_delta`, `mcp_atlas_recent`, `mcp_atlas_dupes`,
+`mcp_atlas_dirs`, `mcp_atlas_places`, `mcp_atlas_status`.
 
 Claude Code and any other MCP client:
 

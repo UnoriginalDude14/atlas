@@ -75,7 +75,7 @@ def test_mcp_tool_surface_and_calls(tmp_path):
     names, found_text, status_text, rec_text, dir_text, dup_text = asyncio.run(go())
     assert {
         "map", "brief", "find", "peek", "delta",
-        "recent", "dupes", "dirs", "places", "status",
+        "recent", "dupes", "dirs", "grep", "projects", "places", "status",
     } <= names
     assert "invoice_mars.pdf" in found_text
     assert "files" in status_text

@@ -38,7 +38,7 @@ def _human(n: float) -> str:
     return f"{int(n)} B"
 
 
-def collect(conn, target: str | Path):
+def collect(conn, target: str | Path, include_junk: bool = False):
     target = Path(target).expanduser()
     row = conn.execute(
         "SELECT id, path FROM dirs WHERE path = ? OR ? LIKE path || ? "
@@ -67,10 +67,11 @@ def collect(conn, target: str | Path):
         d = nodes.get(r["dir_id"])
         if d:
             d["files"], d["bytes"], d["mtime"] = r["n"], r["b"], r["m"] or 0
-    for r in _junk(conn, root, prefix):
-        d = nodes.get(r["dir_id"])
-        if d:
-            d["junk"], d["junk_bytes"] = r["n"], r["b"]
+    if include_junk:
+        for r in _junk(conn, root, prefix):
+            d = nodes.get(r["dir_id"])
+            if d:
+                d["junk"], d["junk_bytes"] = r["n"], r["b"]
     for d in sorted(nodes.values(), key=lambda x: -x["depth"]):
         p = nodes.get(d["parent_id"])
         if p is not None:
@@ -82,7 +83,7 @@ def collect(conn, target: str | Path):
 
 
 def render(conn, target, mode: str = "list", days: int = 365, limit: int = 30) -> str:
-    nodes, root, did = collect(conn, target)
+    nodes, root, did = collect(conn, target, include_junk=(mode == "junk"))
     if not nodes:
         return f"(not indexed: {target})"
     by_id = {d["id"]: d for d in nodes}

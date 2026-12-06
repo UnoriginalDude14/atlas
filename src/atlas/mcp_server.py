@@ -17,8 +17,10 @@ from . import dirs as dirsmod
 from . import dupes as dupesmod
 from . import find as findmod
 from . import fresh
+from . import grep as grepmod
 from . import mapgen
 from . import peek as peekmod
+from . import projects as projectsmod
 from . import recent as recentmod
 from . import status as statusmod
 
@@ -159,6 +161,32 @@ def dirs(path: str = "", mode: str = "list", stale_days: int = 365,
     try:
         target = Path(path).expanduser() if path else Path.home()
         return dirsmod.render(conn, target, mode, stale_days, limit)
+    finally:
+        conn.close()
+
+
+@server.tool()
+def grep(pattern: str, in_path: str = "", ext: str = "",
+         budget: int = 600, limit: int = 40, case_sensitive: bool = False) -> str:
+    """Secret-gated, token-budgeted content search over allowed paths or places."""
+    conn = _conn()
+    try:
+        return grepmod.grep(
+            conn, cfgmod.load(), pattern,
+            in_path=in_path or None, ext=ext or None,
+            budget=budget, max_matches=limit,
+            case_sensitive=case_sensitive, tool="mcp",
+        )
+    finally:
+        conn.close()
+
+
+@server.tool()
+def projects(in_path: str = "", budget: int = 450, limit: int = 25) -> str:
+    """One-call index of detected projects (git repos / manifests) with branch and activity."""
+    conn = _conn()
+    try:
+        return projectsmod.list_projects(conn, cfgmod.load(), in_path or None, budget, limit)
     finally:
         conn.close()
 
