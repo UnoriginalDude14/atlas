@@ -33,8 +33,23 @@ def _resolve_root(cfg: dict, in_path: str | None) -> Path:
     return Path(in_path).expanduser()
 
 
+def _blocked_globs(root: Path, blocked: set[str]) -> list[str]:
+    """rg globs for paths Atlas must not even read (denied/sensitive)."""
+    args: list[str] = []
+    for s in blocked:
+        try:
+            rel = Path(s).relative_to(root)
+        except ValueError:
+            continue
+        if str(rel) in ("", "."):
+            continue
+        args += ["--glob", "!" + str(rel), "--glob", "!" + str(rel) + "/**"]
+    return args
+
+
 def _iter_rg(root: Path, pattern: str, ext: str | None,
-             case_sensitive: bool, max_per_file: int) -> list[tuple[str, int, str]]:
+             case_sensitive: bool, max_per_file: int,
+             blocked: set[str] | None = None) -> list[tuple[str, int, str]]:
     cmd = [
         "rg",
         "--no-heading",
@@ -47,6 +62,8 @@ def _iter_rg(root: Path, pattern: str, ext: str | None,
         cmd.append("--ignore-case")
     if ext:
         cmd += ["--glob", f"*.{ext.lstrip('.')}"]
+    if blocked:
+        cmd += _blocked_globs(root, blocked)
     cmd += ["--", pattern, str(root)]
     try:
         proc = subprocess.run(
@@ -69,7 +86,7 @@ def _iter_rg(root: Path, pattern: str, ext: str | None,
 
 def _iter_python(root: Path, pattern: str, ext: str | None,
                  case_sensitive: bool, max_per_file: int,
-                 excluded, denied) -> list[tuple[str, int, str]]:
+                 excluded, denied, sens: set[str] | None = None) -> list[tuple[str, int, str]]:
     flags = 0 if case_sensitive else re.IGNORECASE
     try:
         rx = re.compile(pattern, flags)
@@ -92,7 +109,8 @@ def _iter_python(root: Path, pattern: str, ext: str | None,
                     continue
                 candidates.append(dp / fn)
     for p in candidates:
-        if p.is_symlink() or excluded(p) or denied(p) or secrets.classify(p):
+        if (p.is_symlink() or excluded(p) or denied(p) or secrets.classify(p)
+                or (sens and str(p) in sens)):
             continue
         try:
             if p.stat().st_size > 2 << 20:
@@ -168,11 +186,17 @@ def grep(conn, cfg: dict, pattern: str, in_path: str | None = None,
         except sqlite3.Error:
             sens = set()
 
+    blocked = set(sens)
+    for pat in cfg.get("deny", {}).get("paths", []) or []:
+        if not any(ch in pat for ch in "*?["):
+            blocked.add(str(Path(pat).expanduser()))
+
     max_per_file = 5
     if shutil.which("rg"):
-        raw_hits = _iter_rg(root, q, ext, case_sensitive, max_per_file)
+        raw_hits = _iter_rg(root, q, ext, case_sensitive, max_per_file, blocked)
     else:
-        raw_hits = _iter_python(root, q, ext, case_sensitive, max_per_file, excluded, denied)
+        raw_hits = _iter_python(root, q, ext, case_sensitive, max_per_file,
+                                excluded, denied, sens)
 
     # Gate every matched path before anything enters the output.
     safe_hits: list[tuple[str, int, str]] = []

@@ -1,3 +1,5 @@
+import shutil
+
 import pytest
 
 from atlas import grep as grepmod
@@ -48,3 +50,38 @@ def test_grep_python_fallback_when_rg_missing(env, monkeypatch):
     out = grepmod.grep(conn, cfg, "handle_invoice", in_path=str(tree))
     assert "app.py:1:" in out
     assert "super_secret_token_999" not in out
+
+
+def test_grep_fallback_never_opens_content_detected_secret(env, monkeypatch):
+    conn, cfg, tree = env
+    secret = tree / "setup_script.py"
+    secret.write_text("TOKEN = 'abcdefghijklmnopqrstuvwxyz'\nneedle_here\n")
+    conn.execute(
+        "INSERT OR REPLACE INTO sensitive(path, rule, detected_at, source) VALUES (?, ?, ?, ?)",
+        (str(secret), "test-rule", 0, "content"),
+    )
+    conn.commit()
+    monkeypatch.setattr(grepmod.shutil, "which", lambda _cmd: None)
+    opened = []
+    real_open = grepmod.os.open
+
+    def spy(path, *args, **kwargs):
+        opened.append(str(path))
+        return real_open(path, *args, **kwargs)
+
+    monkeypatch.setattr(grepmod.os, "open", spy)
+    out = grepmod.grep(conn, cfg, "needle_here", in_path=str(tree))
+    assert "setup_script.py" not in out
+    assert str(secret) not in opened
+
+
+@pytest.mark.skipif(not shutil.which("rg"), reason="rg missing")
+def test_iter_rg_never_scans_blocked_paths(env):
+    conn, cfg, tree = env
+    secret = tree / "visible_secret.py"
+    secret.write_text("needle_here = 1\n", encoding="utf-8")
+    hits = grepmod._iter_rg(tree, "needle_here", None, False, 5, {str(secret)})
+    assert all("visible_secret.py" not in path for path, _, _ in hits)
+    assert any(path.endswith("app.py") for path, _, _ in hits) is False  # app.py has no needle
+
+

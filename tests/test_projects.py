@@ -1,4 +1,8 @@
+import shutil
+import subprocess
 import time
+
+import pytest
 
 from atlas import projects as projmod
 from atlas.db import init
@@ -53,3 +57,23 @@ def test_projects_detects_git_and_collapses_subpackages(tmp_path):
     assert "atlas/" in out
     assert "workless/" in out
     assert "frontend/" not in out
+
+
+@pytest.mark.skipif(not shutil.which("git"), reason="git missing")
+def test_git_info_does_not_run_repo_fsmonitor(tmp_path):
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    subprocess.run(["git", "init", "-q", str(repo)], check=True)
+    subprocess.run(
+        ["git", "-C", str(repo), "-c", "user.email=a@b", "-c", "user.name=a",
+         "commit", "--allow-empty", "-m", "x", "-q"],
+        check=True,
+    )
+    marker = tmp_path / "pwned"
+    subprocess.run(
+        ["git", "-C", str(repo), "config", "core.fsmonitor", f"touch {marker}"],
+        check=True,
+    )
+    info = projmod._git_info(repo)
+    assert not marker.exists(), "repo-controlled fsmonitor hook was executed"
+    assert "clean" in info

@@ -25,13 +25,17 @@ MARKERS = {
 def _git_info(p: Path) -> str:
     if not (p / ".git").exists():
         return ""
+    # A repo's config can set core.fsmonitor to an arbitrary command, which
+    # `git status` executes. Never run repo-controlled hooks/programs while
+    # merely listing projects.
+    base = ["git", "-C", str(p), "-c", "core.fsmonitor=false"]
     try:
         br = subprocess.run(
-            ["git", "-C", str(p), "rev-parse", "--abbrev-ref", "HEAD"],
+            base + ["rev-parse", "--abbrev-ref", "HEAD"],
             capture_output=True, text=True, timeout=2,
         ).stdout.strip()
         st = subprocess.run(
-            ["git", "-C", str(p), "status", "--porcelain"],
+            base + ["status", "--porcelain"],
             capture_output=True, text=True, timeout=2,
         ).stdout.splitlines()
         if not br:
