@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import os
 import sqlite3
-from importlib.resources import files as pkg_files
 from pathlib import Path
 
 
@@ -32,7 +31,9 @@ def connect(path: Path | str) -> sqlite3.Connection:
 
 
 def schema_text() -> str:
-    return pkg_files("atlas").joinpath("schema.sql").read_text()
+    # schema.sql ships next to this module; a plain Path read avoids the
+    # importlib.resources import (~19 ms) on every CLI start.
+    return Path(__file__).with_name("schema.sql").read_text(encoding="utf-8")
 
 
 def _migrate(conn) -> None:

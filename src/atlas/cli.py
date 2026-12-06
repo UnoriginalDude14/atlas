@@ -3,35 +3,13 @@
 from __future__ import annotations
 
 import argparse
-import subprocess
 import sys
 from pathlib import Path
 
-from . import config as cfgmod
-from . import db as dbmod
-from . import delta as deltamod
-from . import dirs as dirsmod
-from . import dupes as dupesmod
-from . import find as findmod
-from . import fresh
-from . import grep as grepmod
-from . import audit as auditmod
-from . import health as healthmod
-from . import indexer
-from . import mapgen
-from . import peek as peekmod
-from . import brief as briefmod
-from . import projects as projectsmod
-from . import recent as recentmod
-from . import reconcile as reconmod
-from . import scan as scanmod
-from . import status as statusmod
-from . import summarize as summod
-from .paths import like_prefix
-from .tokens import est
-
 
 def _load(args):
+    from . import config as cfgmod
+    from . import db as dbmod
     cfg = cfgmod.load(getattr(args, "config", None))
     conn = dbmod.ensure(cfgmod.data_path())
     return cfg, conn
@@ -39,14 +17,15 @@ def _load(args):
 
 def _foot(text: str, quiet: bool = False) -> None:
     if not quiet and text:
+        from .tokens import est
         print(f"(tokens: {est(text)})")
-
 
 def _config_arg(p: argparse.ArgumentParser) -> None:
     p.add_argument("-c", "--config", default=None, help="path to atlas.toml")
 
-
 def cmd_init(args) -> int:
+    from . import config as cfgmod
+    from . import db as dbmod
     manifest = Path(args.config).expanduser() if args.config else cfgmod.config_path()
     exists = manifest.exists()
     if not exists or args.force:
@@ -63,8 +42,9 @@ def cmd_init(args) -> int:
     print("next:     atlas index")
     return 0
 
-
 def cmd_index(args) -> int:
+    from . import config as cfgmod
+    from . import indexer
     cfg, conn = _load(args)
     roots = [Path(r).expanduser() for r in args.root] if args.root else None
     stats = indexer.index(conn, cfg, roots, quiet=args.quiet, rebuild=args.rebuild,
@@ -72,8 +52,9 @@ def cmd_index(args) -> int:
     print(f"indexed {stats['files']:,} files · {stats['dirs']:,} dirs")
     return 0
 
-
 def cmd_find(args) -> int:
+    from . import find as findmod
+    from . import fresh
     cfg, conn = _load(args)
     results = findmod.find(conn, args.query, args.limit, args.in_path, args.ext,
                            include_sensitive=args.include_sensitive)
@@ -87,8 +68,8 @@ def cmd_find(args) -> int:
         print("(no match)")
     return 0
 
-
 def cmd_map(args) -> int:
+    from . import mapgen
     cfg, conn = _load(args)
     budget = args.budget or cfg.get("map", {}).get("budget", 800)
     text = mapgen.build(conn, cfg, args.path, budget, args.depth, args.bytes)
@@ -96,8 +77,8 @@ def cmd_map(args) -> int:
     _foot(text, args.quiet)
     return 0
 
-
 def cmd_delta(args) -> int:
+    from . import delta as deltamod
     cfg, conn = _load(args)
     text = deltamod.get_delta(conn, args.cursor, args.cap)
     if text:
@@ -107,28 +88,29 @@ def cmd_delta(args) -> int:
         print("(no changes)")
     return 0
 
-
 def cmd_peek(args) -> int:
+    from . import peek as peekmod
     cfg, conn = _load(args)
     text = peekmod.peek(args.path, args.lines, conn=conn, cfg=cfg)
     print(text)
     _foot(text, args.quiet)
     return 0
 
-
 def cmd_scan(args) -> int:
+    from . import scan as scanmod
     cfg, conn = _load(args)
     print(scanmod.scan(conn, cfg, deep=args.deep, limit=args.limit))
     return 0
 
-
 def cmd_audit(args) -> int:
+    from . import audit as auditmod
     cfg, conn = _load(args)
     print(auditmod.tail(conn, args.limit))
     return 0
 
-
 def cmd_recent(args) -> int:
+    from . import recent as recentmod
+    from . import reconcile as reconmod
     cfg, conn = _load(args)
     root = None
     if args.in_path:
@@ -151,8 +133,8 @@ def cmd_recent(args) -> int:
         print(line)
     return 0
 
-
 def cmd_dirs(args) -> int:
+    from . import dirs as dirsmod
     cfg, conn = _load(args)
     target = Path(args.path).expanduser() if args.path else Path.cwd()
     if args.empty:
@@ -166,15 +148,16 @@ def cmd_dirs(args) -> int:
     print(dirsmod.render(conn, target, mode, args.stale or 365, args.limit))
     return 0
 
-
 def cmd_dupes(args) -> int:
+    from . import dupes as dupesmod
     cfg, conn = _load(args)
     res = dupesmod.find_dupes(conn, cfg, args.min_size, args.max_size, args.limit)
     print(dupesmod.format_dupes(res, args.limit))
     return 0
 
-
 def cmd_health(args) -> int:
+    import subprocess
+    from . import health as healthmod
     ok, msg = healthmod.health(args.max_seconds, args.max_rss)
     if not ok or not args.quiet:
         print(msg)
@@ -186,8 +169,9 @@ def cmd_health(args) -> int:
             pass
     return 0 if ok else 1
 
-
 def cmd_brief(args) -> int:
+    from . import brief as briefmod
+    from .tokens import est
     cfg, conn = _load(args)
     target = Path(args.path).expanduser() if args.path else Path.cwd()
     text = briefmod.brief(conn, target, args.budget, cfg)
@@ -195,8 +179,8 @@ def cmd_brief(args) -> int:
     print(f"(tokens: {est(text)})")
     return 0
 
-
 def cmd_grep(args) -> int:
+    from . import grep as grepmod
     cfg, conn = _load(args)
     text = grepmod.grep(
         conn, cfg, args.pattern,
@@ -208,8 +192,8 @@ def cmd_grep(args) -> int:
     _foot(text, args.quiet)
     return 0
 
-
 def cmd_projects(args) -> int:
+    from . import projects as projectsmod
     cfg, conn = _load(args)
     text = projectsmod.list_projects(
         conn, cfg, in_path=args.in_path, budget=args.budget, limit=args.limit,
@@ -218,8 +202,8 @@ def cmd_projects(args) -> int:
     _foot(text, args.quiet)
     return 0
 
-
 def cmd_reconcile(args) -> int:
+    from . import reconcile as reconmod
     cfg, conn = _load(args)
     roots = [Path(args.root)] if args.root else None
     r = reconmod.reconcile(conn, cfg, roots)
@@ -228,8 +212,12 @@ def cmd_reconcile(args) -> int:
               f"({r['walked']:,} files, {r['seconds']}s)")
     return 0
 
-
 def cmd_summarize(args) -> int:
+    from . import audit as auditmod
+    from . import config as cfgmod
+    from . import peek as peekmod
+    from . import summarize as summod
+    from .paths import like_prefix
     cfg, conn = _load(args)
     if getattr(args, "dirs", False):
         prefix = str(Path(args.in_path).expanduser()) if args.in_path else None
@@ -264,34 +252,34 @@ def cmd_summarize(args) -> int:
     print(f"summaries: {n} (limit {args.limit}, ≤ {args.max_bytes} B)")
     return 0
 
-
 def cmd_places(args) -> int:
+    from . import config as cfgmod
+    from . import status as statusmod
     cfg = cfgmod.load(args.config)
     print(statusmod.places(cfg))
     return 0
 
-
 def cmd_status(args) -> int:
+    from . import status as statusmod
     cfg, conn = _load(args)
     print(statusmod.status(conn, cfg))
     return 0
 
-
 def cmd_watch(args) -> int:
+    from . import config as cfgmod
     from . import watcher
     cfg = cfgmod.load(args.config)
     watcher.run(cfg, cfgmod.data_path())
     return 0
-
 
 def cmd_mcp(args) -> int:
     from . import mcp_server
     mcp_server.run()
     return 0
 
-
 def cmd_prune(args) -> int:
     """Delete rows that no longer match the exclude/deny filters."""
+    from . import config as cfgmod
     cfg, conn = _load(args)
     rows = conn.execute(
         "SELECT f.id, f.name, d.path FROM files f JOIN dirs d ON d.id = f.dir_id"
@@ -318,17 +306,18 @@ def cmd_prune(args) -> int:
     print(f"pruned {len(bad):,} files")
     return 0
 
-
 def cmd_hook(args) -> int:
     """pre_llm_call shell hook: read stdin JSON, emit {"context": ...} or nothing."""
     import json
     import sys
-
     try:
         sys.stdin.read()
     except Exception:
         pass
     try:
+        from . import config as cfgmod
+        from . import db as dbmod
+        from . import delta as deltamod
         conn = dbmod.ensure(cfgmod.data_path())
         text = deltamod.get_delta(conn, "hermes", args.cap)
         conn.close()
@@ -338,7 +327,6 @@ def cmd_hook(args) -> int:
     if text:
         print(json.dumps({"context": "Atlas — filesystem changes since the last turn:\n" + text}))
     return 0
-
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="atlas", description="Token-budgeted filesystem map for agents")
@@ -505,7 +493,6 @@ def build_parser() -> argparse.ArgumentParser:
     s.set_defaults(func=cmd_prune)
 
     return p
-
 
 def main(argv=None) -> int:
     args = build_parser().parse_args(argv)
