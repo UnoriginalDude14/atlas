@@ -28,7 +28,7 @@ allocated size), `brief` (index age + directory summaries), `delta`, `peek`,
 `--dirs`), `prune`, `recent`, `dupes` (size-first, hardlink-aware), `dirs
 --empty/--junk/--stale`, `reconcile` (burst refresh, systemd timer every
 90 min), an optional scoped watcher, the MCP server, the per-turn Hermes hook.
-**62 tests.**
+**65 tests.**
 Windows has never been run: see [WINDOWS-TEST.md](WINDOWS-TEST.md).
 Next: Windows watcher, `atlas grep`, a 300k-file load test.
 
@@ -104,8 +104,8 @@ The index lives at `~/.local/share/atlas/atlas.db` on Linux,
 
 ## MCP server
 
-`atlas mcp` speaks MCP over stdio. Tools: `map`, `find`, `peek`, `delta`,
-`places`, `status`.
+`atlas mcp` speaks MCP over stdio. Tools: `map`, `brief`, `find`, `peek`,
+`delta`, `recent`, `dupes`, `dirs`, `places`, `status`.
 
 Hermes:
 
@@ -114,7 +114,8 @@ printf 'y\n' | hermes mcp add atlas --command atlas --args mcp
 ```
 
 Then `/reload-mcp` (or a new session) exposes `mcp_atlas_map`,
-`mcp_atlas_find`, `mcp_atlas_peek`, `mcp_atlas_delta`, `mcp_atlas_places`,
+`mcp_atlas_brief`, `mcp_atlas_find`, `mcp_atlas_peek`, `mcp_atlas_delta`,
+`mcp_atlas_recent`, `mcp_atlas_dupes`, `mcp_atlas_dirs`, `mcp_atlas_places`,
 `mcp_atlas_status`.
 
 Claude Code and any other MCP client:

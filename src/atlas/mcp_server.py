@@ -1,20 +1,25 @@
 """Atlas MCP server (stdio).
 
-Exposes the map, find, peek, delta, places and status tools to any MCP client.
-Tool names are unprefixed because the client already namespaces them by server
-(`mcp_atlas_map`, `mcp_atlas_find`, ...).
+Exposes map, brief, find, peek, delta, recent, dupes, dirs, places, and status
+to any MCP client. Tool names are unprefixed because the client already
+namespaces them by server (`mcp_atlas_map`, `mcp_atlas_find`, ...).
 """
 
 from __future__ import annotations
+
+from pathlib import Path
 
 from . import brief as briefmod
 from . import config as cfgmod
 from . import db as dbmod
 from . import delta as deltamod
-from . import fresh
+from . import dirs as dirsmod
+from . import dupes as dupesmod
 from . import find as findmod
+from . import fresh
 from . import mapgen
 from . import peek as peekmod
+from . import recent as recentmod
 from . import status as statusmod
 
 from mcp.server.mcpserver import MCPServer
@@ -99,6 +104,61 @@ def brief(path: str = "", budget: int = 450) -> str:
     conn = _conn()
     try:
         return briefmod.brief(conn, path or ".", budget, cfgmod.load())
+    finally:
+        conn.close()
+
+
+@server.tool()
+def recent(in_path: str = "", since_minutes: int = 1440, limit: int = 10) -> str:
+    """Newest indexed files first, optionally scoped to a folder or place name."""
+    cfg = cfgmod.load()
+    conn = _conn()
+    try:
+        root = None
+        if in_path:
+            place = cfg.get("places", {}).get(in_path)
+            root = (str(Path(place["path"]).expanduser()) if place
+                    else str(Path(in_path).expanduser()))
+        rows = recentmod.recent(conn, root, since_minutes, limit)
+        if not rows:
+            return "(nothing recent)"
+        home = str(Path.home())
+        lines = []
+        for r in rows:
+            p = f"{r['path']}/{r['name']}"
+            if p.startswith(home):
+                p = "~" + p[len(home):]
+            line = f"{p}  {recentmod.human_size(r['size'])}  {recentmod.age(r['mtime'])}"
+            if r.get("summary"):
+                line += f"  — {r['summary']}"
+            lines.append(line)
+        return "\n".join(lines)
+    finally:
+        conn.close()
+
+
+@server.tool()
+def dupes(min_size: int = 1, max_size: int = 4 << 30, limit: int = 20) -> str:
+    """Duplicate files by content: size-first, incremental sha256 cache, hardlink-aware."""
+    cfg = cfgmod.load()
+    conn = _conn()
+    try:
+        res = dupesmod.find_dupes(conn, cfg, min_size, max_size, limit)
+        return dupesmod.format_dupes(res, limit)
+    finally:
+        conn.close()
+
+
+@server.tool()
+def dirs(path: str = "", mode: str = "list", stale_days: int = 365,
+         limit: int = 30) -> str:
+    """Directory hygiene: mode in {'list', 'empty', 'junk', 'stale'}."""
+    if mode not in {"list", "empty", "junk", "stale"}:
+        return f"(invalid mode: {mode} — expected list, empty, junk, or stale)"
+    conn = _conn()
+    try:
+        target = Path(path).expanduser() if path else Path.home()
+        return dirsmod.render(conn, target, mode, stale_days, limit)
     finally:
         conn.close()
 

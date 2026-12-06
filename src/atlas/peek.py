@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import sqlite3
+import time
 from pathlib import Path
 
 from . import audit
@@ -84,13 +85,29 @@ def peek(path: str, lines: int = 15, conn=None, cfg: dict | None = None,
         text = fh.read()
     if conn is not None:
         try:
-            conn.execute(
-                """UPDATE files SET summary = ?, summary_hash = ? WHERE id IN (
-                     SELECT f.id FROM files f JOIN dirs d ON d.id = f.dir_id
-                     WHERE d.path = ? AND f.name = ?)""",
-                (summod.from_text(text), summod.digest(text), str(p.parent), p.name),
-            )
-            conn.commit()
+            now = int(time.time())
+            row = conn.execute(
+                """SELECT f.id, f.dir_id FROM files f JOIN dirs d ON d.id = f.dir_id
+                   WHERE d.path = ? AND f.name = ?""",
+                (str(p.parent), p.name),
+            ).fetchone()
+            if row is not None:
+                conn.execute(
+                    """UPDATE files
+                       SET summary = ?, summary_hash = ?,
+                           access_count = COALESCE(access_count, 0) + 1,
+                           last_access = ?
+                       WHERE id = ?""",
+                    (summod.from_text(text), summod.digest(text), now, row["id"]),
+                )
+                conn.execute(
+                    """UPDATE dirs
+                       SET access_count = COALESCE(access_count, 0) + 1,
+                           last_access = ?
+                       WHERE id = ?""",
+                    (now, row["dir_id"]),
+                )
+                conn.commit()
         except sqlite3.Error:
             pass
     all_lines = text.splitlines()
